@@ -24,7 +24,8 @@ export function useWebLLM() {
       try {
         if ('gpu' in navigator) {
           try {
-            const adapter = await (navigator as any).gpu.requestAdapter();
+            const { gpu } = navigator as Navigator & { gpu: { requestAdapter(): Promise<unknown> } };
+            const adapter = await gpu.requestAdapter();
             setState(prev => ({ ...prev, hasWebGPU: !!adapter }));
           } catch {
             setState(prev => ({ ...prev, hasWebGPU: false }));

@@ -6,6 +6,7 @@ import { CUISINE_THEMES } from './types';
 import type { CuisineTheme, MealPlan, GroceryItem } from './types';
 import { generateMealPlanPrompt } from './utils/prompts';
 import { parseMealPlan, generateGroceryList, exportGroceryListAsText } from './utils/mealParser';
+import { buildLibraryPlan, libraryRecipeCount, testedRecipeCount } from './data/recipes';
 
 function App() {
   const { engine, isLoading, error, progress, hasWebGPU, initialize, generate } = useWebLLM();
@@ -154,13 +155,22 @@ function App() {
         setGenerationStep('✅ Complete! Your personalized meal plan is ready!');
         setTimeout(() => setGenerationStep(''), 2000);
       } else {
-        setGenerationError('Failed to parse meal plan. Please try again.');
+        setGenerationError("The AI's answer didn't include a complete 5-day plan. Please try again.");
       }
     } catch (err) {
       setGenerationError(err instanceof Error ? err.message : 'Failed to generate meals');
     } finally {
       setIsGenerating(false);
     }
+  };
+
+  const handleLibraryPlan = () => {
+    if (!selectedTheme) return;
+    const plan = buildLibraryPlan(selectedTheme);
+    if (!plan) return;
+    setGenerationError(null);
+    setMealPlan(plan.mealPlan);
+    setGroceryList(plan.groceryList);
   };
 
   const handleCopyGroceryList = () => {
@@ -263,8 +273,9 @@ function App() {
         )}
 
         {/* How It Works - Demo Info */}
-        {engine && !mealPlan && (
+        {!mealPlan && (
           <>
+            {engine && (
             <div className="bg-gradient-to-r from-yellow-100 via-orange-100 to-red-100 rounded-2xl shadow-lg p-6 mb-8 border-4 border-orange-400 retro-stripes">
               <h3 className="text-2xl font-bold text-orange-900 mb-4 flex items-center gap-2 retro-text-shadow">
                 <span className="emoji">🎯</span> How This Demo Works
@@ -284,6 +295,7 @@ function App() {
                 </div>
               </div>
             </div>
+            )}
             <div className="retro-card p-8 mb-8 relative overflow-hidden">
               <div className="food-accent"></div>
               <h2 className="text-4xl font-bold text-orange-900 mb-8 text-center retro-text-shadow">
@@ -304,18 +316,44 @@ function App() {
                   <div className="text-xl font-bold text-orange-900">
                     {theme.name}
                   </div>
+                  {libraryRecipeCount(theme.id) > 0 && (
+                    <div className="mt-2 text-sm font-bold text-green-800">
+                      {libraryRecipeCount(theme.id)} cookbook recipes
+                      <span className="block font-medium text-amber-800">
+                        {testedRecipeCount(theme.id)} tested
+                      </span>
+                    </div>
+                  )}
                 </button>
               ))}
             </div>
             {selectedTheme && (
               <div className="mt-8 text-center">
-                <button
-                  onClick={handleGenerateMeals}
-                  disabled={isGenerating}
-                  className="retro-button bg-gradient-to-b from-orange-500 to-orange-600 text-white px-14 py-5 rounded-full font-bold text-2xl disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isGenerating ? 'Generating Meals...' : 'Generate 5-Day Meal Plan'}
-                </button>
+                <div className="flex flex-wrap justify-center gap-4">
+                  {libraryRecipeCount(selectedTheme) > 0 && (
+                    <button
+                      onClick={handleLibraryPlan}
+                      disabled={isGenerating}
+                      className="retro-button bg-gradient-to-b from-green-500 to-green-600 text-white px-10 py-5 rounded-full font-bold text-2xl disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Plan 5 Days from the Cookbook
+                    </button>
+                  )}
+                  <button
+                    onClick={handleGenerateMeals}
+                    disabled={isGenerating || !engine}
+                    className="retro-button bg-gradient-to-b from-orange-500 to-orange-600 text-white px-10 py-5 rounded-full font-bold text-2xl disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isGenerating ? 'Generating Meals...' : 'Generate 5-Day Meal Plan with AI'}
+                  </button>
+                </div>
+                {!engine && (
+                  <p className="mt-4 text-base text-amber-800 font-medium">
+                    {libraryRecipeCount(selectedTheme) > 0
+                      ? 'Cookbook plans work right away. Initialize AI above to generate new meals instead.'
+                      : 'No cookbook recipes for this theme yet. Initialize AI above to generate meals.'}
+                  </p>
+                )}
                 {isGenerating && (
                   <div className="mt-6">
                     <p className="text-lg text-orange-900 mb-3 font-semibold">
@@ -377,12 +415,37 @@ function App() {
                   </p>
                 </div>
               )}
+              {mealPlan.prep?.map((prep) => (
+                <div key={prep.name} className="mb-8 p-5 bg-gradient-to-r from-green-50 to-amber-50 rounded-2xl border-2 border-green-300">
+                  <h3 className="text-2xl font-bold text-green-900 mb-2 capitalize">
+                    Make once: {prep.name}
+                  </h3>
+                  <p className="text-base text-green-900 font-medium mb-2">
+                    Mix together {prep.ingredients.join(', ')}. Makes {prep.yields}.
+                  </p>
+                </div>
+              ))}
               <div className="space-y-8">
                 {mealPlan.meals.map((meal) => (
                   <div key={meal.day} className="border-l-8 border-orange-500 pl-6 py-2 bg-gradient-to-r from-orange-50/50 to-transparent hover:from-orange-100/80 transition-colors rounded-r-2xl">
                     <h3 className="text-3xl font-bold text-orange-900 mb-4">
-                      Day {meal.day}: {meal.name}
+                      Day {meal.day}: {meal.name}{' '}
+                      {meal.untested && (
+                        <span className="ml-3 align-middle inline-block text-sm font-bold text-amber-900 bg-amber-200 border-2 border-amber-400 px-3 py-1 rounded-full">
+                          Untested recipe
+                        </span>
+                      )}
                     </h3>
+                    {meal.untested && (
+                      <p className="text-base text-amber-800 font-medium mb-4">
+                        Nobody has cooked this one yet, so treat the times and seasoning as a starting point.
+                      </p>
+                    )}
+                    {meal.testNote && (
+                      <p className="text-base text-green-900 font-medium mb-4">
+                        Cook's note: {meal.testNote}
+                      </p>
+                    )}
                     {meal.imageUrl && (
                       <div className="mb-5">
                         <img
@@ -403,7 +466,7 @@ function App() {
                     {meal.instructions && (
                       <div>
                         <h4 className="font-bold text-orange-900 mb-2 text-lg">Instructions:</h4>
-                        <p className="text-orange-800 text-base leading-relaxed font-medium">{meal.instructions}</p>
+                        <p className="text-orange-800 text-base leading-relaxed font-medium whitespace-pre-line">{meal.instructions}</p>
                       </div>
                     )}
                   </div>

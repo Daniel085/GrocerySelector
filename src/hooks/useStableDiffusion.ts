@@ -7,6 +7,21 @@ interface StableDiffusionState {
   progress: string;
 }
 
+/** The parts of transformers.js' text-to-image output this hook reads. */
+interface TextToImageOutput {
+  images?: { width: number; height: number; data: Uint8ClampedArray }[];
+}
+
+type TextToImagePipeline = (
+  prompt: string,
+  options: { num_inference_steps: number; guidance_scale: number; width: number; height: number },
+) => Promise<TextToImageOutput>;
+
+interface DownloadProgress {
+  status: string;
+  progress?: number;
+}
+
 export function useStableDiffusion() {
   const [state, setState] = useState<StableDiffusionState>({
     isInitialized: false,
@@ -15,7 +30,7 @@ export function useStableDiffusion() {
     progress: '',
   });
 
-  const pipelineRef = useRef<any>(null);
+  const pipelineRef = useRef<TextToImagePipeline | null>(null);
 
   const initialize = useCallback(async () => {
     if (pipelineRef.current) return;
@@ -30,11 +45,13 @@ export function useStableDiffusion() {
       // This model is optimized for speed and works well in browsers
       setState(prev => ({ ...prev, progress: 'Loading Stable Diffusion model...' }));
 
+      // transformers.js has no types for 'text-to-image' yet, so the task name and the
+      // returned pipeline are cast here, once; TextToImagePipeline describes what we use.
       const pipe = await pipeline(
-        'text-to-image' as any, // Type assertion needed as text-to-image is not in standard pipeline types yet
+        'text-to-image' as Parameters<typeof pipeline>[0],
         'Xenova/sd-turbo', // SDXL-Turbo quantized for browser use
         {
-          progress_callback: (progress: any) => {
+          progress_callback: (progress: DownloadProgress) => {
             if (progress.status === 'downloading') {
               const percent = progress.progress?.toFixed(0) || 0;
               setState(prev => ({
@@ -46,7 +63,7 @@ export function useStableDiffusion() {
         }
       );
 
-      pipelineRef.current = pipe;
+      pipelineRef.current = pipe as unknown as TextToImagePipeline;
 
       setState(prev => ({
         ...prev,

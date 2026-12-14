@@ -1,9 +1,13 @@
 import { useState } from 'react';
+import { STORES } from './types';
 import type { CuisineTheme } from './types';
 import { useWebLLM } from './hooks/useWebLLM';
 import { useMealPlan } from './hooks/useMealPlan';
 import { useConsoleCapture } from './hooks/useConsoleCapture';
-import { libraryRecipeCount } from './data/recipes';
+import { libraryRecipeCount, storeRecipeCount } from './data/recipes';
+import { StorePicker } from './components/StorePicker';
+import type { ShopAt } from './components/StorePicker';
+import { StoreChecklist } from './components/StoreChecklist';
 import { ThemePicker } from './components/ThemePicker';
 import { PlanActions } from './components/PlanActions';
 import { SetupPanel } from './components/SetupPanel';
@@ -19,9 +23,11 @@ function App() {
   const ai = useWebLLM();
   const plan = useMealPlan({ generate: ai.generate, interrupt: ai.interrupt });
   const debug = useConsoleCapture(debugEnabled);
+  const [shopAt, setShopAt] = useState<ShopAt>('any');
   const [selectedTheme, setSelectedTheme] = useState<CuisineTheme | null>(null);
   /** Where keyboard focus should go after the screen changes. */
-  const [focus, setFocus] = useState<'plan' | 'themes' | null>(null);
+  const [focus, setFocus] = useState<'plan' | 'start' | null>(null);
+  const storeName = STORES.find(store => store.id === plan.mealPlan?.store)?.name;
 
   const generate = async () => {
     if (!selectedTheme) return;
@@ -35,15 +41,21 @@ function App() {
     setFocus('plan');
   };
 
+  const planFromStore = () => {
+    if (shopAt === 'any') return;
+    plan.planFromStore(shopAt);
+    setFocus('plan');
+  };
+
   const startOver = () => {
     plan.startOver();
-    setFocus('themes');
+    setFocus('start');
   };
 
   const chooseAnother = () => {
     plan.dismissError();
     setSelectedTheme(null);
-    setFocus('themes');
+    setFocus('start');
   };
 
   return (
@@ -62,7 +74,18 @@ function App() {
           {plan.mealPlan ? (
             <>
               <MealPlanView plan={plan.mealPlan} onStartOver={startOver} autoFocus={focus === 'plan'} />
-              <GroceryListCard items={plan.groceryList} onStartOver={startOver} />
+              <GroceryListCard items={plan.groceryList} onStartOver={startOver} storeName={storeName}>
+                {storeName && (
+                  <StoreChecklist
+                    storeName={storeName}
+                    items={plan.groceryList}
+                    staples={plan.mealPlan.staples ?? []}
+                    dinners={plan.mealPlan.meals.length}
+                    checked={plan.checked}
+                    onToggle={plan.toggleChecked}
+                  />
+                )}
+              </GroceryListCard>
             </>
           ) : (
             <>
@@ -81,8 +104,20 @@ function App() {
               )}
 
               <section aria-label="Plan your week" className="retro-card food-accent relative overflow-hidden p-4 sm:p-8 mb-8">
-                <ThemePicker selected={selectedTheme} onSelect={setSelectedTheme} autoFocus={focus === 'themes'} />
-                {selectedTheme && (
+                <StorePicker selected={shopAt} onSelect={setShopAt} autoFocus={focus === 'start'} />
+                {shopAt !== 'any' && (
+                  <div className="relative z-10 text-center text-ink">
+                    <p className="mb-6 max-w-2xl mx-auto">
+                      Five dinners for four from one short list, picked from {storeRecipeCount(shopAt)} recipes that share ingredients
+                      but not flavours. You get a checklist in store order, and a reminder of the staples to check at home first.
+                    </p>
+                    <button onClick={planFromStore} className={`${buttonClass.primary} w-full sm:w-auto`}>
+                      Plan one {STORES.find(store => store.id === shopAt)?.name} trip
+                    </button>
+                  </div>
+                )}
+                {shopAt === 'any' && <ThemePicker selected={selectedTheme} onSelect={setSelectedTheme} />}
+                {shopAt === 'any' && selectedTheme && (
                   <PlanActions
                     theme={selectedTheme}
                     hasCookbook={libraryRecipeCount(selectedTheme) > 0}

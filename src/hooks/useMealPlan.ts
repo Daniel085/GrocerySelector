@@ -1,23 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CUISINE_THEMES } from '../types';
-import type { CuisineTheme, GroceryItem, MealPlan } from '../types';
+import { CUISINE_THEMES, STORES } from '../types';
+import type { CuisineTheme, GroceryItem, MealPlan, StoreId } from '../types';
 import { generateMealPlanPrompt } from '../utils/prompts';
 import { generateGroceryList, parseMealPlan, PLAN_DAYS } from '../utils/mealParser';
-import { buildLibraryPlan } from '../data/recipes';
+import { buildLibraryPlan, buildStorePlan } from '../data/recipes';
 
 const STORAGE_KEY = 'groceryselector.plan.v1';
+const EMPTY: string[] = [];
 
 interface SavedPlan {
   mealPlan: MealPlan;
   groceryList: GroceryItem[];
+  /** Names ticked off on a store checklist: items in the cart and staples found at home. */
+  checked?: string[];
 }
 
 /** The last plan, so a reload or a phone dropping the tab doesn't lose it. */
 function loadSaved(): SavedPlan | null {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as SavedPlan | null;
-    const validTheme = CUISINE_THEMES.some(t => t.id === saved?.mealPlan?.theme);
-    if (saved && validTheme && Array.isArray(saved.mealPlan.meals) && Array.isArray(saved.groceryList)) return saved;
+    const known =
+      CUISINE_THEMES.some(t => t.id === saved?.mealPlan?.theme) || STORES.some(s => s.id === saved?.mealPlan?.store);
+    if (saved && known && Array.isArray(saved.mealPlan.meals) && Array.isArray(saved.groceryList)) return saved;
   } catch {
     // Unreadable or blocked storage: start fresh.
   }
@@ -97,6 +101,20 @@ export function useMealPlan({ generate, interrupt }: Options) {
     setPlan(built);
   }, []);
 
+  const planFromStore = useCallback((store: StoreId) => {
+    setError(null);
+    setCleared(null);
+    setPlan(buildStorePlan(store));
+  }, []);
+
+  const toggleChecked = useCallback((name: string) => {
+    setPlan(current => {
+      if (!current) return current;
+      const checked = current.checked ?? [];
+      return { ...current, checked: checked.includes(name) ? checked.filter(n => n !== name) : [...checked, name] };
+    });
+  }, []);
+
   const startOver = useCallback(() => {
     setCleared(plan);
     setPlan(null);
@@ -113,6 +131,7 @@ export function useMealPlan({ generate, interrupt }: Options) {
   return {
     mealPlan: plan?.mealPlan ?? null,
     groceryList: plan?.groceryList ?? [],
+    checked: plan?.checked ?? EMPTY,
     status,
     startedAt,
     error,
@@ -120,6 +139,8 @@ export function useMealPlan({ generate, interrupt }: Options) {
     generateWithAI,
     cancel,
     planFromCookbook,
+    planFromStore,
+    toggleChecked,
     startOver,
     undoStartOver,
     dismissError,

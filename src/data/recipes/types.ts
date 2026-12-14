@@ -1,4 +1,4 @@
-import type { CuisineTheme, Meal } from '../../types';
+import type { CuisineTheme, Meal, StoreSection } from '../../types';
 import { formatQuantity } from '../../utils/mealParser';
 
 /** Units the cookbook's own grocery list sums by, plus '' for whole items. */
@@ -17,7 +17,7 @@ export interface LibraryRecipe {
   theme: CuisineTheme;
   servings: number;
   totalMinutes: number;
-  protein: 'chicken' | 'pork' | 'beef' | 'turkey' | 'vegetarian';
+  protein: 'chicken' | 'pork' | 'beef' | 'turkey' | 'fish' | 'vegetarian';
   ingredients: LibraryIngredient[];
   /** Staples assumed to be in the kitchen; not added to the grocery list. */
   pantry: string[];
@@ -27,6 +27,19 @@ export interface LibraryRecipe {
    * a recipe without it is shown as untested.
    */
   tested?: RecipeTest;
+  /**
+   * How soon after shopping to cook it: 0 for what spoils first (fresh fish),
+   * 1 for the next (a cooked rotisserie chicken). Left out, it can wait.
+   */
+  cookOrder?: number;
+}
+
+/** What a store plan knows about an item on its shelves. Keyed by ingredient name. */
+export interface StoreItem {
+  section: StoreSection;
+  note?: string;
+  /** What to buy if the store is out. */
+  swap?: string;
 }
 
 export interface RecipeTest {

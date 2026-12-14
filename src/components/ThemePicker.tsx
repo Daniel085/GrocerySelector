@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import { CUISINE_THEMES } from '../types';
 import type { CuisineTheme } from '../types';
 import { libraryRecipeCount, testedRecipeCount } from '../data/recipes';
@@ -7,21 +6,14 @@ import { Emoji } from './ui';
 interface ThemePickerProps {
   selected: CuisineTheme | null;
   onSelect: (theme: CuisineTheme) => void;
-  /** Move focus to the heading when shown, e.g. after Start Over. */
-  autoFocus?: boolean;
 }
 
-export function ThemePicker({ selected, onSelect, autoFocus = false }: ThemePickerProps) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (autoFocus) heading.current?.focus();
-  }, [autoFocus]);
-
+export function ThemePicker({ selected, onSelect }: ThemePickerProps) {
   return (
     <>
-      <h2 ref={heading} tabIndex={-1} className="relative z-10 font-display font-bold text-ink text-2xl sm:text-4xl mb-6 text-center retro-text-shadow">
+      <h3 className="relative z-10 font-display font-bold text-ink text-xl sm:text-3xl mb-6 text-center">
         Choose a cuisine
-      </h2>
+      </h3>
       <div className="relative z-10 grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
         {CUISINE_THEMES.map(theme => {
           const isSelected = selected === theme.id;

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { GroceryItem } from '../types';
 import { exportGroceryListAsText } from '../utils/mealParser';
 import { Emoji, Notice } from './ui';
@@ -7,11 +8,15 @@ import { buttonClass } from './buttonClass';
 interface GroceryListCardProps {
   items: GroceryItem[];
   onStartOver: () => void;
+  /** The store a one-trip plan is for. */
+  storeName?: string;
+  /** Shown in place of the plain list, e.g. a store checklist. */
+  children?: ReactNode;
 }
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
-export function GroceryListCard({ items, onStartOver }: GroceryListCardProps) {
+export function GroceryListCard({ items, onStartOver, storeName, children }: GroceryListCardProps) {
   const [copy, setCopy] = useState<CopyState>('idle');
   const fallback = useRef<HTMLTextAreaElement>(null);
   const text = exportGroceryListAsText(items);
@@ -34,7 +39,7 @@ export function GroceryListCard({ items, onStartOver }: GroceryListCardProps) {
     <section aria-labelledby="list-heading" className="retro-card food-accent relative overflow-hidden p-4 sm:p-8 text-ink">
       <div className="relative z-10 flex flex-wrap justify-between items-center gap-4 mb-6">
         <h2 id="list-heading" className="font-display font-bold text-2xl sm:text-4xl retro-text-shadow">
-          <Emoji>📋</Emoji> Grocery list
+          <Emoji>📋</Emoji> {storeName ? `${storeName} shopping list` : 'Grocery list'}
         </h2>
         {items.length > 0 && (
           <button onClick={handleCopy} className={`${buttonClass.action} w-full sm:w-auto !text-xl`}>
@@ -47,7 +52,8 @@ export function GroceryListCard({ items, onStartOver }: GroceryListCardProps) {
       <div role="status" className="relative z-10">
         {copy === 'copied' && (
           <Notice kind="success" className="mb-6">
-            Copied {items.length} items. Paste them into your notes, or one line at a time into Walmart.com's search.
+            Copied {items.length} items.{' '}
+            {storeName ? 'Paste them into your notes or a message.' : "Paste them into your notes, or one line at a time into Walmart.com's search."}
           </Notice>
         )}
       </div>
@@ -68,7 +74,9 @@ export function GroceryListCard({ items, onStartOver }: GroceryListCardProps) {
         </Notice>
       )}
 
-      {items.length > 0 ? (
+      {children ? (
+        children
+      ) : items.length > 0 ? (
         <ul className="relative z-10 space-y-3">
           {items.map((item, i) => (
             <li
@@ -91,10 +99,12 @@ export function GroceryListCard({ items, onStartOver }: GroceryListCardProps) {
         </Notice>
       )}
 
-      <p className="relative z-10 mt-6 text-muted">
-        <Emoji>💡</Emoji> The copied list has one item per line, like “2 lb ground beef”, ready to paste into Walmart.com's search or your
-        notes app.
-      </p>
+      {!storeName && (
+        <p className="relative z-10 mt-6 text-muted">
+          <Emoji>💡</Emoji> The copied list has one item per line, like “2 lb ground beef”, ready to paste into Walmart.com's search or
+          your notes app.
+        </p>
+      )}
     </section>
   );
 }

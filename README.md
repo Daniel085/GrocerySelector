@@ -8,6 +8,7 @@ Plan five dinners that share ingredients, and get one grocery list for all of th
 
 ## Features
 
+- **One-trip Costco plans**: five dinners for four from one short list, a checklist in store-section order with swaps, and a reminder of staples to check at home
 - **Cookbook plans, no download**: 16 recipes (8 Mexican, 8 Asian) chosen to share ingredients across the week, with make-once mixes
 - **Optional in-browser AI**: WebLLM writes a 5-day plan for any of six cuisines; no backend, no API keys
 - **One grocery list**: amounts are added up across the week ("2 + 1 + 2 cups rice" becomes 5 cups)
@@ -16,7 +17,7 @@ Plan five dinners that share ingredients, and get one grocery list for all of th
 
 ## How It Works
 
-1. **Choose a cuisine**: Italian, Mexican, Asian, Mediterranean, American or Indian
+1. **Say where you're shopping**: Costco for a one-trip plan, or any supermarket to choose a cuisine (Italian, Mexican, Asian, Mediterranean, American or Indian)
 2. **Plan the week**:
    - Mexican or Asian: "Plan 5 days from the cookbook" works straight away
    - Any cuisine: load the AI once, then "Write 5 new meals with AI"

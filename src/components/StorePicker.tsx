@@ -9,6 +9,7 @@ export type ShopAt = StoreId | 'any';
 const OPTIONS: { id: ShopAt; emoji: string; name: string; detail: string }[] = [
   { id: 'any', emoji: '🧺', name: 'Any supermarket', detail: 'Pick a cuisine' },
   { id: 'costco', emoji: '🛒', name: 'Costco', detail: 'One trip, one short list' },
+  { id: 'traderJoes', emoji: '🛍️', name: "Trader Joe's", detail: 'Quick dinners, small packs' },
 ];
 
 interface StorePickerProps {
@@ -29,15 +30,17 @@ export function StorePicker({ selected, onSelect, autoFocus = false }: StorePick
       <h2 id="store-heading" ref={heading} tabIndex={-1} className="font-slab font-bold text-subhead mb-3">
         Where are you shopping?
       </h2>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {OPTIONS.map(option => {
           const isSelected = selected === option.id;
           return (
             <button
               key={option.id}
               onClick={() => onSelect(option.id)}
+              // Three tiles on a two-column phone grid: "Any supermarket" takes the top row.
+              data-wide={option.id === 'any' || undefined}
               aria-pressed={isSelected}
-              className={`relative flex flex-col items-start gap-1 min-h-11 p-3 sm:p-4 rounded-xl border-2 border-ink text-left text-ink transition-colors ${
+              className={`relative flex flex-col items-start gap-1 min-h-11 data-wide:col-span-2 sm:data-wide:col-span-1 p-3 sm:p-4 rounded-xl border-2 border-ink text-left text-ink transition-colors ${
                 isSelected ? 'bg-tint outline-3 outline-offset-2 outline-ink' : 'bg-surface hover:bg-tint'
               }`}
             >

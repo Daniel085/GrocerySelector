@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildLibraryPlan, buildStorePlan, cookbookRecipeCount, libraryRecipeCount, storeRecipeCount } from './index';
 import { COSTCO_ITEMS, COSTCO_RECIPES } from './costco';
+import { TRADER_JOES_ITEMS, TRADER_JOES_RECIPES } from './traderJoes';
 import { DEFAULT_SETTINGS, QUICK_MINUTES, STORE_SECTIONS } from '../../types';
 import type { PlanSettings } from '../../types';
 import { contains } from '../../utils/food';
@@ -163,5 +164,44 @@ describe('the week\'s settings', () => {
     expect(veg.mealPlan.requested).toBe(5);
     expect(storeRecipeCount('costco', ['meat'])).toBe(0);
     expect(buildStorePlan('costco', { ...DEFAULT_SETTINGS, avoid: ['meat'] })).toBeNull();
+  });
+});
+
+describe("Trader Joe's plans", () => {
+  it('knows the store section of every ingredient it shops for, and no others', () => {
+    const names = new Set(TRADER_JOES_RECIPES.flatMap(recipe => recipe.ingredients.map(i => i.name)));
+    expect([...names].filter(name => !TRADER_JOES_ITEMS[name])).toEqual([]);
+    expect(Object.keys(TRADER_JOES_ITEMS).filter(name => !names.has(name))).toEqual([]);
+  });
+
+  it('names items plainly, not by store product names', () => {
+    const names = [...TRADER_JOES_RECIPES.flatMap(r => r.ingredients.map(i => i.name)), ...TRADER_JOES_RECIPES.map(r => r.name)];
+    expect(names.filter(name => /trader|joe'?s|\btj\b/i.test(name))).toEqual([]);
+  });
+
+  it('gives distinct dinners, a list in store-section order and frozen items last', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const { mealPlan, groceryList } = buildStorePlan('traderJoes', DEFAULT_SETTINGS, seeded(seed))!;
+      expect(mealPlan.store).toBe('traderJoes');
+      expect(new Set(mealPlan.meals.map(m => m.name)).size).toBe(PLAN_DAYS);
+      const sections = groceryList.map(item => STORE_SECTIONS.indexOf(item.section!));
+      expect(sections).not.toContain(-1);
+      expect(sections).toEqual([...sections].sort((a, b) => a - b));
+    }
+  });
+
+  it('keeps every dinner quick, and cooks the fish first', () => {
+    expect(TRADER_JOES_RECIPES.filter(r => r.totalMinutes <= QUICK_MINUTES).length).toBe(TRADER_JOES_RECIPES.length);
+    for (let seed = 1; seed <= 50; seed++) {
+      const names = buildStorePlan('traderJoes', DEFAULT_SETTINGS, seeded(seed))!.mealPlan.meals.map(m => m.name);
+      const cod = names.findIndex(name => name.includes('Cod'));
+      if (cod >= 0) expect(cod).toBe(0);
+    }
+  });
+
+  it('has a vegetarian week', () => {
+    expect(storeRecipeCount('traderJoes', ['meat'])).toBeGreaterThanOrEqual(2);
+    const { mealPlan } = buildStorePlan('traderJoes', { ...DEFAULT_SETTINGS, avoid: ['meat'] }, seeded(1))!;
+    expect(contains(mealPlan.meals.flatMap(m => m.ingredients))).not.toContain('meat');
   });
 });

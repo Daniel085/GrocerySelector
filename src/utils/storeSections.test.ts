@@ -19,6 +19,8 @@ describe('sectionFor', () => {
     ['flour tortillas', 'Bakery'],
     ['jasmine rice', 'Pantry'],
     ['something unusual', 'Pantry'],
+    ['frozen stir-fry vegetables', 'Frozen'],
+    ['frozen jasmine rice', 'Frozen'],
   ])('puts %s in %s', (name, section) => {
     expect(sectionFor(item(name))).toBe(section);
   });

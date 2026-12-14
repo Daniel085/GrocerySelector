@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import type { CuisineTheme } from '../types';
 import { CUISINE_THEMES } from '../types';
 import type { GenerationStatus } from '../hooks/useMealPlan';
-import { PLAN_DAYS } from '../utils/mealParser';
 import { ProgressBar } from './ProgressBar';
 import { Notice } from './ui';
 import { buttonClass } from './buttonClass';
 
 interface PlanStatusProps {
-  theme: CuisineTheme;
+  themes: CuisineTheme[];
+  /** How many dinners were asked for. */
+  dinners: number;
   hasCookbook: boolean;
   /** The AI model is loaded. */
   aiReady: boolean;
@@ -37,9 +38,9 @@ function useElapsedSeconds(startedAt: number | null): number {
  * will do, progress while the AI writes, and what went wrong if it failed.
  */
 export function PlanStatus(props: PlanStatusProps) {
-  const { theme, hasCookbook, aiReady, modelLabel, isPhone, status, startedAt, error } = props;
+  const { themes, dinners, hasCookbook, aiReady, modelLabel, isPhone, status, startedAt, error } = props;
   const elapsed = useElapsedSeconds(startedAt);
-  const name = CUISINE_THEMES.find(t => t.id === theme)?.name ?? theme;
+  const name = themes.map(id => CUISINE_THEMES.find(t => t.id === id)?.name ?? id).join(' and ');
 
   if (status !== 'idle') {
     return (
@@ -47,7 +48,7 @@ export function PlanStatus(props: PlanStatusProps) {
         <ProgressBar
           label={
             status === 'writing'
-              ? `${modelLabel ?? 'The AI'} is writing ${PLAN_DAYS} ${name} dinners… ${elapsed}s`
+              ? `${modelLabel ?? 'The AI'} is writing ${dinners} ${name} dinners… ${elapsed}s`
               : 'Reading the plan and building your grocery list…'
           }
           value={null}
@@ -92,11 +93,11 @@ export function PlanStatus(props: PlanStatusProps) {
     <p className="mb-8 text-meta text-muted">
       {hasCookbook
         ? aiReady
-          ? `Plan from the cookbook, or have the AI write ${PLAN_DAYS} new ${name} dinners.`
+          ? `Plan from the cookbook, or have the AI write ${dinners} new ${name} dinners.`
           : `${name} plans come from the cookbook, with no download.`
         : aiReady
-          ? `The AI will write ${PLAN_DAYS} ${name} dinners on this device.`
-          : `There are no ${name} recipes in the cookbook yet. Turn on the AI to write some, or pick Mexican or Asian.`}
+          ? `The AI will write ${dinners} ${name} dinners on this device.`
+          : `No ${name} recipes in the cookbook fit this week. Turn on the AI to write some, or pick Mexican or Asian.`}
     </p>
   );
 }

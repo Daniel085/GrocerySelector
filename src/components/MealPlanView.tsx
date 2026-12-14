@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import type { GroceryItem, Meal, MealPlan } from '../types';
-import { CUISINE_THEMES } from '../types';
+import type { ReactNode } from 'react';
+import type { GroceryItem, Meal, MealPlan, MealStatus } from '../types';
+import { AVOIDABLES, CUISINE_THEMES } from '../types';
+import { skippedDinnerAdvice } from '../utils/food';
 import { sectionFor } from '../utils/storeSections';
 import { cuisineStyle } from './cuisineStyle';
 import { Segmented, Sheet } from './ui';
@@ -9,12 +11,21 @@ import { buttonClass } from './buttonClass';
 interface MealPlanViewProps {
   plan: MealPlan;
   groceryList: GroceryItem[];
+  /** Dinners cooked or skipped so far, by day number. */
+  statuses: Record<number, MealStatus>;
+  onStatus: (day: number, status: MealStatus | null) => void;
 }
+
+const avoidNames = (ids: Meal['contains'] = []) => ids.map(id => AVOIDABLES.find(a => a.id === id)!.name.toLowerCase()).join(', ');
 
 const cuisineName = (id?: string) => CUISINE_THEMES.find(t => t.id === id)?.name;
 
-/** The week as one short row per dinner. A row opens the dinner in a sheet. */
-export function MealPlanView({ plan, groceryList }: MealPlanViewProps) {
+/**
+ * The week as one short row per dinner. A row opens the dinner in a sheet.
+ * Dinners are numbered, not pinned to days: cook them in any order, and mark
+ * each one cooked or skipped as the week goes.
+ */
+export function MealPlanView({ plan, groceryList, statuses, onStatus }: MealPlanViewProps) {
   const [openDay, setOpenDay] = useState<number | null>(null);
   const meals = plan.meals;
   const openIndex = meals.findIndex(meal => meal.day === openDay);
@@ -35,7 +46,8 @@ export function MealPlanView({ plan, groceryList }: MealPlanViewProps) {
 
       <ol className="bg-surface rounded-2xl border border-line overflow-hidden">
         {meals.map(meal => {
-          const style = cuisineStyle(meal.cuisine ?? plan.theme);
+          const style = cuisineStyle(meal.cuisine ?? plan.themes?.[0]);
+          const status = statuses[meal.day];
           const shared = sharedWith(meal.day);
           const meta = [cuisineName(meal.cuisine), meal.minutes && `${meal.minutes} min`, shared > 0 && `shares ${shared} fresh item${shared > 1 ? 's' : ''}`]
             .filter(Boolean)
@@ -46,15 +58,16 @@ export function MealPlanView({ plan, groceryList }: MealPlanViewProps) {
                 onClick={() => setOpenDay(meal.day)}
                 className={`w-full flex items-center gap-4 min-h-11 pl-4 pr-3 py-4 text-left border-l-4 ${style.bar} hover:bg-paper transition-colors`}
               >
-                <span className={`font-slab font-bold text-headline w-6 text-center shrink-0 ${style.deep}`} aria-label={`Day ${meal.day}`}>
-                  {meal.day}
+                <span className={`font-slab font-bold text-headline w-6 text-center shrink-0 ${style.deep}`} aria-label={`Dinner ${meal.day}${status === 'cooked' ? ', cooked' : ''}`}>
+                  {status === 'cooked' ? '✓' : meal.day}
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block font-slab font-bold text-subhead break-words">{meal.name}</span>
+                  <span className={`block font-slab font-bold text-subhead break-words ${status ? 'line-through text-muted' : ''}`}>{meal.name}</span>
                   {meta && <span className="block text-meta text-muted">{meta}</span>}
-                  {meal.untested && (
-                    <span className="inline-block mt-1 rounded-full bg-warn-tint text-ink text-caption font-semibold px-2 py-0.5">Untested</span>
-                  )}
+                  {status === 'skipped' && <Badge tone="warn">Skipped: open to save its food</Badge>}
+                  {!status && meal.cookFirst && <Badge tone="tint">Cook first</Badge>}
+                  {meal.contains && <Badge tone="warn">Check: may have {avoidNames(meal.contains)}</Badge>}
+                  {meal.untested && <Badge tone="warn">Untested</Badge>}
                 </span>
                 <span aria-hidden="true" className="text-control text-subhead">
                   ›
@@ -68,7 +81,11 @@ export function MealPlanView({ plan, groceryList }: MealPlanViewProps) {
       {/* Always mounted, so closing it hands focus back to the row that opened it. */}
       <DinnerSheet
         meal={meals[openIndex]}
-        cuisine={meals[openIndex]?.cuisine ?? plan.theme}
+        cuisine={meals[openIndex]?.cuisine ?? plan.themes?.[0]}
+        people={plan.people}
+        status={openDay === null ? undefined : statuses[openDay]}
+        onStatus={status => openDay !== null && onStatus(openDay, status)}
+        rescue={openDay !== null && statuses[openDay] === 'skipped' ? skippedDinnerAdvice(openDay, groceryList, statuses) : []}
         previous={meals[openIndex - 1]}
         next={meals[openIndex + 1]}
         onGo={setOpenDay}
@@ -89,17 +106,23 @@ interface DinnerSheetProps {
   /** The dinner to show; none keeps the sheet closed. */
   meal?: Meal;
   cuisine?: Meal['cuisine'];
+  /** How many people the plan's amounts are for. */
+  people?: number;
+  status?: MealStatus;
+  onStatus: (status: MealStatus | null) => void;
+  /** For a skipped dinner: what to do today with the food only it needed. */
+  rescue: string[];
   previous?: Meal;
   next?: Meal;
   onGo: (day: number) => void;
   onClose: () => void;
 }
 
-function DinnerSheet({ meal, cuisine, previous, next, onGo, onClose }: DinnerSheetProps) {
+function DinnerSheet({ meal, cuisine, people, status, onStatus, rescue, previous, next, onGo, onClose }: DinnerSheetProps) {
   const [tab, setTab] = useState<'ingredients' | 'steps'>('ingredients');
   const style = cuisineStyle(cuisine);
   if (!meal) return <Sheet open={false} onClose={onClose} title="">{null}</Sheet>;
-  const eyebrow = [`Day ${meal.day}`, cuisineName(cuisine), meal.minutes && `${meal.minutes} min`].filter(Boolean).join(' · ');
+  const eyebrow = [`Dinner ${meal.day}`, cuisineName(cuisine), meal.minutes && `${meal.minutes} min`].filter(Boolean).join(' · ');
 
   return (
     <Sheet
@@ -113,14 +136,14 @@ function DinnerSheet({ meal, cuisine, previous, next, onGo, onClose }: DinnerShe
           {/* The first and last dinners leave their slot empty rather than show a dead button. */}
           {previous ? (
             <button onClick={() => onGo(previous.day)} className={`${buttonClass.secondary} flex-1`}>
-              ‹ Day {previous.day}
+              ‹ Dinner {previous.day}
             </button>
           ) : (
             <span className="flex-1" />
           )}
           {next ? (
             <button onClick={() => onGo(next.day)} className={`${buttonClass.secondary} flex-1`}>
-              Day {next.day} ›
+              Dinner {next.day} ›
             </button>
           ) : (
             <span className="flex-1" />
@@ -134,6 +157,40 @@ function DinnerSheet({ meal, cuisine, previous, next, onGo, onClose }: DinnerShe
         </p>
       )}
       {meal.testNote && <p className="mb-4 p-3 rounded-xl bg-tint text-meta">Cook's note: {meal.testNote}</p>}
+      {meal.contains && (
+        <p className="mb-4 p-3 rounded-xl bg-warn-tint text-meta">
+          <strong>Check this one.</strong> You asked to leave out {avoidNames(meal.contains)}, and the AI seems to have used some anyway.
+        </p>
+      )}
+
+      <div className="mb-4">
+        <Segmented
+          label="This dinner"
+          value={status ?? 'todo'}
+          onChange={value => onStatus(value === 'todo' ? null : value)}
+          options={[
+            { id: 'todo', label: 'To cook' },
+            { id: 'cooked', label: 'Cooked' },
+            { id: 'skipped', label: 'Skipped' },
+          ]}
+        />
+        {status === 'skipped' && (
+          <div role="status" className="mt-3 p-3 rounded-xl bg-warn-tint text-meta">
+            {rescue.length > 0 ? (
+              <>
+                <p className="font-semibold mb-1">Not cooking this one? Save its food today:</p>
+                <ul className="list-disc pl-5 space-y-1">
+                  {rescue.map(line => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p>Nothing to rescue: what this dinner needed will keep, or another dinner still uses it.</p>
+            )}
+          </div>
+        )}
+      </div>
 
       <Segmented
         label="Show"
@@ -155,6 +212,12 @@ function DinnerSheet({ meal, cuisine, previous, next, onGo, onClose }: DinnerShe
         </ul>
       ) : (
         <ol className="mt-3 space-y-4">
+          {meal.writtenFor && (
+            <li className="p-3 rounded-xl bg-tint text-meta list-none">
+              These steps were written for {meal.writtenFor}. The ingredient amounts are for {people ?? 'your household'}, so adjust any amounts
+              the steps mention.
+            </li>
+          )}
           {toSteps(meal.instructions).map((step, i) => (
             <li key={i} className="flex gap-3">
               <span className={`font-slab font-bold text-subhead w-6 shrink-0 ${style.deep}`}>{i + 1}</span>
@@ -164,5 +227,13 @@ function DinnerSheet({ meal, cuisine, previous, next, onGo, onClose }: DinnerShe
         </ol>
       )}
     </Sheet>
+  );
+}
+
+function Badge({ tone, children }: { tone: 'warn' | 'tint'; children: ReactNode }) {
+  return (
+    <span className={`inline-block mt-1 mr-1 rounded-full text-ink text-caption font-semibold px-2 py-0.5 ${tone === 'warn' ? 'bg-warn-tint' : 'bg-tint'}`}>
+      {children}
+    </span>
   );
 }

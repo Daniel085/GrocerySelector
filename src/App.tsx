@@ -4,11 +4,13 @@ import type { CuisineTheme } from './types';
 import { useWebLLM } from './hooks/useWebLLM';
 import { useMealPlan } from './hooks/useMealPlan';
 import { useConsoleCapture } from './hooks/useConsoleCapture';
-import { libraryRecipeCount } from './data/recipes';
-import { PLAN_DAYS } from './utils/mealParser';
+import { usePlanSettings } from './hooks/usePlanSettings';
+import { cookbookRecipeCount, storeRecipeCount } from './data/recipes';
+import { shoppingList } from './utils/food';
 import { StorePicker } from './components/StorePicker';
 import type { ShopAt } from './components/StorePicker';
 import { ThemePicker } from './components/ThemePicker';
+import { PlanSettings } from './components/PlanSettings';
 import { PlanStatus } from './components/PlanActions';
 import { AISheet } from './components/SetupPanel';
 import { MealPlanView } from './components/MealPlanView';
@@ -26,9 +28,11 @@ function App() {
   const ai = useWebLLM();
   const plan = useMealPlan({ generate: ai.generate, interrupt: ai.interrupt });
   const debug = useConsoleCapture(debugEnabled);
-  const copyList = useCopyList(plan.groceryList);
+  const [settings, updateSettings] = usePlanSettings();
+  const toBuy = shoppingList(plan.groceryList, plan.have, plan.needStaples);
+  const copyList = useCopyList(toBuy);
   const [shopAt, setShopAt] = useState<ShopAt>('any');
-  const [selectedTheme, setSelectedTheme] = useState<CuisineTheme | null>(null);
+  const [themes, setThemes] = useState<CuisineTheme[]>([]);
   const [view, setView] = useState<PlanView>('dinners');
   const [aiOpen, setAIOpen] = useState(false);
   /** Where keyboard focus should go after the screen changes. */
@@ -37,10 +41,17 @@ function App() {
 
   const mealPlan = plan.mealPlan;
   const storeName = STORES.find(store => store.id === mealPlan?.store)?.name;
-  const themeName = CUISINE_THEMES.find(theme => theme.id === mealPlan?.theme)?.name;
+  const themeName = mealPlan?.themes?.length === 1 ? CUISINE_THEMES.find(theme => theme.id === mealPlan.themes![0])?.name : undefined;
   const aiReady = ai.engine !== null;
   const busy = plan.status !== 'idle';
-  const inCart = plan.groceryList.filter(item => plan.checked.includes(item.name)).length;
+  const inCart = toBuy.filter(item => plan.checked.includes(item.name)).length;
+  const toCook = mealPlan?.meals.filter(meal => !plan.statuses[meal.day]).length ?? 0;
+  const fits = shopAt === 'any' ? cookbookRecipeCount(themes, settings.avoid) : storeRecipeCount(shopAt, settings.avoid);
+
+  const toggleTheme = (theme: CuisineTheme) => {
+    plan.dismissError();
+    setThemes(current => (current.includes(theme) ? current.filter(t => t !== theme) : [...current, theme]));
+  };
 
   useEffect(() => {
     if (focus === 'plan' && mealPlan) planHeading.current?.focus();
@@ -52,21 +63,17 @@ function App() {
   };
 
   const generate = async () => {
-    if (!selectedTheme) return;
-    await plan.generateWithAI(selectedTheme);
+    if (themes.length === 0) return;
+    await plan.generateWithAI(themes, settings);
     showPlan();
   };
 
   const planFromCookbook = () => {
-    if (!selectedTheme) return;
-    plan.planFromCookbook(selectedTheme);
-    showPlan();
+    if (plan.planFromCookbook(themes, settings)) showPlan();
   };
 
   const planFromStore = () => {
-    if (shopAt === 'any') return;
-    plan.planFromStore(shopAt);
-    showPlan();
+    if (shopAt !== 'any' && plan.planFromStore(shopAt, settings)) showPlan();
   };
 
   const startOver = () => {
@@ -76,7 +83,7 @@ function App() {
 
   const chooseAnother = () => {
     plan.dismissError();
-    setSelectedTheme(null);
+    setThemes([]);
   };
 
   const switchView = (next: PlanView) => {
@@ -89,7 +96,7 @@ function App() {
     if (mealPlan) {
       return view === 'dinners' ? (
         <button onClick={() => switchView('groceries')} className={`${buttonClass.primary} flex-1`}>
-          Groceries · {inCart} of {plan.groceryList.length}
+          Groceries · {inCart} of {toBuy.length}
         </button>
       ) : (
         <>
@@ -110,14 +117,14 @@ function App() {
       );
     }
     if (shopAt !== 'any') {
-      return (
+      return fits > 0 ? (
         <button onClick={planFromStore} className={`${buttonClass.primary} flex-1`}>
-          Plan one {STORES.find(store => store.id === shopAt)?.name} trip
+          Plan {Math.min(settings.dinners, fits)} dinners, one {STORES.find(store => store.id === shopAt)?.name} trip
         </button>
-      );
+      ) : null;
     }
-    if (!selectedTheme) return null;
-    const hasCookbook = libraryRecipeCount(selectedTheme) > 0;
+    if (themes.length === 0) return null;
+    const hasCookbook = fits > 0;
     if (aiReady) {
       return (
         <>
@@ -127,14 +134,14 @@ function App() {
             </button>
           )}
           <button onClick={generate} className={`${buttonClass.primary} flex-1`}>
-            Write {PLAN_DAYS} new dinners
+            Write {settings.dinners} new dinners
           </button>
         </>
       );
     }
     return hasCookbook ? (
       <button onClick={planFromCookbook} className={`${buttonClass.primary} flex-1`}>
-        Plan {PLAN_DAYS} dinners
+        Plan {Math.min(settings.dinners, fits)} dinners
       </button>
     ) : (
       <button onClick={() => setAIOpen(true)} className={`${buttonClass.primary} flex-1`}>
@@ -159,18 +166,28 @@ function App() {
           <>
             <div className="flex items-start justify-between gap-3 mb-1">
               <h1 ref={planHeading} tabIndex={-1} className="font-slab font-bold text-title break-words">
-                {storeName ? `Your ${storeName} week` : `Your ${themeName ?? ''} week`}
+                {storeName ? `Your ${storeName} week` : themeName ? `Your ${themeName} week` : 'Your week'}
               </h1>
               <button onClick={startOver} className={`${buttonClass.quiet} shrink-0 -mr-3`}>
                 Start over
               </button>
             </div>
             <p className="text-meta text-muted mb-5">
-              {[`${mealPlan.meals.length} dinners`, `${plan.groceryList.length} items`, mealPlan.servings && `serves ${mealPlan.servings}`]
+              {[
+                toCook === mealPlan.meals.length ? `${mealPlan.meals.length} dinners` : `${toCook} of ${mealPlan.meals.length} dinners to cook`,
+                `${toBuy.length} items to buy`,
+                mealPlan.people && `for ${mealPlan.people}`,
+              ]
                 .filter(Boolean)
                 .join(' · ')}
-              {storeName && '. Cook in this order: the freshest things come first.'}
+              . Cook them in any order{mealPlan.meals.some(meal => meal.cookFirst) && ', starting with the ones marked “Cook first”'}.
             </p>
+
+            {mealPlan.requested && (
+              <Notice kind="info" className="mb-5">
+                You asked for {mealPlan.requested} dinners. Only {mealPlan.meals.length} of our recipes fit what you're leaving out.
+              </Notice>
+            )}
 
             <div className="mb-5">
               <Segmented
@@ -185,14 +202,17 @@ function App() {
             </div>
 
             {view === 'dinners' ? (
-              <MealPlanView plan={mealPlan} groceryList={plan.groceryList} />
+              <MealPlanView plan={mealPlan} groceryList={plan.groceryList} statuses={plan.statuses} onStatus={plan.setMealStatus} />
             ) : (
               <GroceryChecklist
                 items={plan.groceryList}
+                toBuy={toBuy}
                 staples={mealPlan.staples}
                 storeName={storeName}
+                have={plan.have}
+                needStaples={plan.needStaples}
                 checked={plan.checked}
-                onToggle={plan.toggleChecked}
+                onToggle={plan.toggle}
                 copyState={copyList.state}
                 copyText={copyList.text}
                 onStartOver={startOver}
@@ -202,7 +222,7 @@ function App() {
         ) : (
           <>
             <h1 className="font-slab font-bold text-title mb-1">Plan your week</h1>
-            <p className="text-muted mb-6">Five dinners that share ingredients, and one list for the store.</p>
+            <p className="text-muted mb-6">Dinners that share ingredients, and one list for the store.</p>
 
             {plan.canUndo && (
               <Notice
@@ -222,11 +242,13 @@ function App() {
 
             {shopAt === 'any' ? (
               <>
-                <ThemePicker selected={selectedTheme} onSelect={setSelectedTheme} />
-                {selectedTheme && (
+                <ThemePicker selected={themes} onToggle={toggleTheme} />
+                <PlanSettings settings={settings} onChange={updateSettings} />
+                {themes.length > 0 && (
                   <PlanStatus
-                    theme={selectedTheme}
-                    hasCookbook={libraryRecipeCount(selectedTheme) > 0}
+                    themes={themes}
+                    dinners={settings.dinners}
+                    hasCookbook={fits > 0}
                     aiReady={aiReady}
                     modelLabel={ai.device.model?.label ?? null}
                     isPhone={ai.device.tier === 'mobile'}
@@ -240,10 +262,20 @@ function App() {
                 )}
               </>
             ) : (
-              <p className="mb-8 text-meta text-muted">
-                Five dinners for four from one short list, in cooking order. You get a checklist in store order, and a reminder of the
-                staples to check at home first.
-              </p>
+              <>
+                <PlanSettings settings={settings} onChange={updateSettings} />
+                {fits === 0 ? (
+                  <Notice kind="warn" className="mb-8">
+                    None of our {STORES.find(store => store.id === shopAt)?.name} recipes fit what you're leaving out yet. Leave out less, or
+                    choose “Any supermarket”.
+                  </Notice>
+                ) : (
+                  <p className="mb-8 text-meta text-muted">
+                    {fits < settings.dinners && `Only ${fits} recipes fit what you're leaving out, so you'll get ${fits} dinners. `}
+                    Dinners from one short list. First you tick off what's already at home, then you get a checklist in store order.
+                  </p>
+                )}
+              </>
             )}
           </>
         )}

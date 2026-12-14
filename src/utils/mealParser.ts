@@ -1,23 +1,23 @@
 import type { CuisineTheme, MealPlan, Meal, GroceryItem } from '../types';
 
-/** The prompt asks for exactly this many days (see prompts.ts). */
+/** How many dinners a plan has unless the shopper asks for a different number. */
 export const PLAN_DAYS = 5;
 
 /**
  * Turns the model's response into a meal plan.
  *
  * Returns null unless the response holds a complete plan: one meal for each
- * day 1..PLAN_DAYS, each with a name, at least one ingredient and
+ * day 1..`days`, each with a name, at least one ingredient and
  * instructions. A partial or truncated plan is rejected so the user can retry
  * rather than shop from it.
  */
-export function parseMealPlan(text: string, theme: CuisineTheme): MealPlan | null {
+export function parseMealPlan(text: string, themes: CuisineTheme[], days = PLAN_DAYS): MealPlan | null {
   const meals = parseJsonMeals(text) ?? parseTextMeals(stripMarkdown(text));
-  const complete = completePlan(meals);
+  const complete = completePlan(meals, days);
   if (!complete) return null;
   const warnings = qualityWarnings(complete);
   if (warnings.length > 0) console.warn('[MealParser] Quality warnings:\n  ' + warnings.join('\n  '));
-  return { theme, meals: complete };
+  return { themes, meals: complete };
 }
 
 /** Dish types that make two meals in one week feel like a repeat ("Chicken Tacos" and "Beef Tacos"). */
@@ -121,17 +121,17 @@ function splitIngredients(block: string): string[] {
   return lines;
 }
 
-/** One complete meal per day 1..PLAN_DAYS, in day order, or null. Extra or duplicate days are dropped. */
-function completePlan(meals: Meal[] | null): Meal[] | null {
+/** One complete meal per day 1..`days`, in day order, or null. Extra or duplicate days are dropped. */
+function completePlan(meals: Meal[] | null, days: number): Meal[] | null {
   if (!meals) return null;
   const byDay = new Map<number, Meal>();
   for (const meal of meals) {
     const usable = meal.name.trim() && meal.ingredients.length > 0 && meal.instructions.trim();
-    if (usable && meal.day >= 1 && meal.day <= PLAN_DAYS && !byDay.has(meal.day)) {
+    if (usable && meal.day >= 1 && meal.day <= days && !byDay.has(meal.day)) {
       byDay.set(meal.day, meal);
     }
   }
-  if (byDay.size !== PLAN_DAYS) return null;
+  if (byDay.size !== days) return null;
   return [...byDay.values()].sort((a, b) => a.day - b.day);
 }
 

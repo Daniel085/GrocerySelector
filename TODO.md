@@ -60,7 +60,7 @@ Enable users to automatically add generated grocery lists to their Walmart cart 
 - Less automated than other solutions
 
 ### Implementation Priority
-1. **Short-term**: Improve copy/paste UX (formatted for easy search)
+1. **Short-term**: ✅ Improve copy/paste UX (done Dec 2026: one search-ready line per item, with copied/failed feedback)
 2. **Medium-term**: Add deep link generation for each grocery item
 3. **Long-term**: Build browser extension for full automation
 
@@ -127,4 +127,4 @@ Enable users to automatically add generated grocery lists to their Walmart cart 
 
 ---
 
-Last updated: 2025-11-11
+Last updated: 2026-12-13

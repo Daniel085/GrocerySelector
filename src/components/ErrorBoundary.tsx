@@ -6,20 +6,15 @@ interface Props {
 }
 
 interface State {
-  hasError: boolean;
   error: Error | null;
   errorInfo: ErrorInfo | null;
 }
 
 export class ErrorBoundary extends Component<Props, State> {
-  public state: State = {
-    hasError: false,
-    error: null,
-    errorInfo: null,
-  };
+  public state: State = { error: null, errorInfo: null };
 
   public static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error, errorInfo: null };
+    return { error, errorInfo: null };
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
@@ -28,56 +23,33 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public render() {
-    if (this.state.hasError) {
-      return (
-        <div className="min-h-screen bg-gradient-to-br from-red-50 to-orange-100 py-8 px-4">
-          <div className="max-w-2xl mx-auto">
-            <div className="bg-white rounded-lg shadow-md p-8">
-              <h1 className="text-3xl font-bold text-red-600 mb-4">
-                ⚠️ Something went wrong
-              </h1>
-              <div className="mb-6">
-                <p className="text-gray-700 mb-2">
-                  The app encountered an error. This might be due to:
-                </p>
-                <ul className="list-disc list-inside text-gray-600 space-y-1 ml-4">
-                  <li>Browser compatibility issues</li>
-                  <li>Insufficient device memory</li>
-                  <li>Network connectivity problems</li>
-                </ul>
-              </div>
+    if (!this.state.error) return this.props.children;
 
-              {this.state.error && (
-                <details className="mb-4 p-4 bg-gray-50 rounded">
-                  <summary className="cursor-pointer font-semibold text-gray-700">
-                    Error Details
-                  </summary>
-                  <pre className="mt-2 text-xs text-red-600 overflow-auto">
-                    {this.state.error.toString()}
-                    {this.state.errorInfo?.componentStack}
-                  </pre>
-                </details>
-              )}
+    return (
+      <main className="min-h-screen py-8 px-4 retro-dots">
+        <div className="max-w-2xl mx-auto retro-card p-6 sm:p-8 text-ink">
+          <h1 className="font-display font-bold text-3xl mb-4">Something went wrong</h1>
+          <p className="mb-2">The app hit an unexpected error. Reloading usually fixes it, and your last meal plan is saved in this browser.</p>
+          <p className="mb-6 text-muted">
+            If it keeps happening, it may be the browser (use Chrome or Edge 113+, or Safari 18+) or the device running short of memory.
+          </p>
 
-              <button
-                onClick={() => window.location.reload()}
-                className="bg-indigo-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-indigo-700"
-              >
-                Reload Page
-              </button>
+          <button
+            onClick={() => window.location.reload()}
+            className="retro-button inline-flex items-center justify-center min-h-12 rounded-full bg-cta hover:bg-cta-hover text-white font-accent tracking-wide text-xl px-8 py-3"
+          >
+            Reload the page
+          </button>
 
-              <div className="mt-6 p-4 bg-blue-50 rounded border border-blue-200">
-                <p className="text-sm text-blue-800">
-                  <strong>Browser Requirements:</strong> Chrome 113+, Safari 18+, or Edge 113+ recommended.
-                  This app requires WebGPU or WebAssembly support.
-                </p>
-              </div>
-            </div>
-          </div>
+          <details className="mt-6 p-4 rounded-xl bg-sage/40">
+            <summary className="cursor-pointer font-bold">Error details</summary>
+            <pre className="mt-2 text-xs whitespace-pre-wrap break-words">
+              {this.state.error.toString()}
+              {this.state.errorInfo?.componentStack}
+            </pre>
+          </details>
         </div>
-      );
-    }
-
-    return this.props.children;
+      </main>
+    );
   }
 }

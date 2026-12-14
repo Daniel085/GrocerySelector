@@ -1,7 +1,8 @@
 import type { CuisineTheme, GroceryItem, MealPlan } from '../../types';
 import { ASIAN_RECIPES, STIR_FRY_SAUCE } from './asian';
 import { MEXICAN_RECIPES, TACO_SPICE_MIX } from './mexican';
-import { formatIngredient, formatQuantity, toMeal } from './types';
+import { formatIngredient, toMeal } from './types';
+import { formatQuantity, PLAN_DAYS } from '../../utils/mealParser';
 import type { HouseMix, LibraryIngredient, LibraryRecipe } from './types';
 
 interface ThemeLibrary {
@@ -9,7 +10,7 @@ interface ThemeLibrary {
   mixes: HouseMix[];
 }
 
-export const RECIPE_LIBRARY: Partial<Record<CuisineTheme, ThemeLibrary>> = {
+const RECIPE_LIBRARY: Partial<Record<CuisineTheme, ThemeLibrary>> = {
   mexican: { recipes: MEXICAN_RECIPES, mixes: [TACO_SPICE_MIX] },
   asian: { recipes: ASIAN_RECIPES, mixes: [STIR_FRY_SAUCE] },
 };
@@ -28,11 +29,7 @@ export function testedRecipeCount(theme: CuisineTheme): number {
  * whichever remaining recipe overlaps most with what is already chosen,
  * avoiding a third dinner built on the same protein.
  */
-export function pickWeek(
-  recipes: LibraryRecipe[],
-  days = 5,
-  random: () => number = Math.random,
-): LibraryRecipe[] {
+function pickWeek(recipes: LibraryRecipe[], days: number, random: () => number): LibraryRecipe[] {
   const remaining = [...recipes];
   const chosen = remaining.splice(Math.floor(random() * remaining.length), 1);
   const have = new Set(chosen.flatMap((recipe) => recipe.ingredients.map((i) => i.name)));
@@ -58,10 +55,10 @@ export function pickWeek(
 
 /** Sums structured ingredients into one shopping line per item. */
 function buildGroceryList(recipes: LibraryRecipe[], mixes: HouseMix[]): GroceryItem[] {
-  const totals = new Map<string, { quantity: number; unit: LibraryIngredient['unit']; days: Set<number> }>();
+  const totals = new Map<string, { name: string; quantity: number; unit: LibraryIngredient['unit']; days: Set<number> }>();
   const add = (ingredient: LibraryIngredient, days: number[]) => {
     const key = `${ingredient.name}|${ingredient.unit}`;
-    const entry = totals.get(key) ?? { quantity: 0, unit: ingredient.unit, days: new Set<number>() };
+    const entry = totals.get(key) ?? { name: ingredient.name, quantity: 0, unit: ingredient.unit, days: new Set<number>() };
     entry.quantity += ingredient.quantity;
     days.forEach((day) => entry.days.add(day));
     totals.set(key, entry);
@@ -90,24 +87,24 @@ function buildGroceryList(recipes: LibraryRecipe[], mixes: HouseMix[]): GroceryI
       .forEach((ingredient) => add(ingredient, days));
   });
 
-  return Array.from(totals.entries())
-    .map(([key, { quantity, unit, days }]) => ({
-      name: key.split('|')[0],
-      quantity: [formatQuantity(Math.round(quantity * 100) / 100), unit].filter(Boolean).join(' '),
+  return Array.from(totals.values())
+    .map(({ name, quantity, unit, days }) => ({
+      name,
+      quantity: formatQuantity(quantity, unit),
       usedInDays: Array.from(days).sort((a, b) => a - b),
     }))
     .sort((a, b) => b.usedInDays.length - a.usedInDays.length || a.name.localeCompare(b.name));
 }
 
+/** A week of cookbook dinners and its grocery list. `random` is replaceable so tests can fix the pick. */
 export function buildLibraryPlan(
   theme: CuisineTheme,
-  days = 5,
   random: () => number = Math.random,
 ): { mealPlan: MealPlan; groceryList: GroceryItem[] } | null {
   const library = RECIPE_LIBRARY[theme];
   if (!library) return null;
 
-  const week = pickWeek(library.recipes, days, random);
+  const week = pickWeek(library.recipes, PLAN_DAYS, random);
   const usedNames = new Set(week.flatMap((recipe) => recipe.ingredients.map((i) => i.name)));
   const mixes = library.mixes.filter((mix) => usedNames.has(mix.name));
 

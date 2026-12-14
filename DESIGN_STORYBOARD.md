@@ -2,18 +2,38 @@
 
 ## Design System
 
+> **Current design system (Dec 2026):** Mid-Century Modern, from DESIGN_PROPOSALS.md. The tokens live in the
+> `@theme` block in `src/index.css`; use them (`text-ink`, `bg-cta`, `font-slab`, ...) rather than hex values.
+> The screen mockups below predate the redesign and show the original flow; the palette and type here are current.
+
 ### Color Palette
-- **Primary**: Indigo (#4F46E5) - Trust, technology
-- **Success**: Green (#10B981) - Fresh, healthy
-- **Warning**: Amber (#F59E0B) - Attention
-- **Background**: Blue-50 to Indigo-100 gradient
-- **Surface**: White (#FFFFFF)
-- **Text**: Gray-800 (#1F2937)
+| Token | Hex | Use |
+|---|---|---|
+| ink | #264653 | All body text and headings; focus ring |
+| cream | #F4F1DE | Card and page surfaces |
+| sage | #A7C4BC | Page gradient, info panels |
+| mustard | #E9C46A | Selected cuisine, chips, warnings (as a fill, never as text) |
+| teal | #2A9D8F | Borders and decoration only |
+| coral | #E76F51 | Borders and decoration only |
+| cta | #B5452B | Primary buttons (white text, 5.5:1) |
+| action | #1E7268 | Secondary main buttons (white text, 5.7:1) |
+| warn | #7A5C0E | Warning text on cream |
+| muted | #4F4842 | Secondary text (7.9:1 on cream) |
+| danger / danger-tint | #A8432A / #F9DED6 | Error panels: ink text on the tint, danger border |
+
+Every text and background pair meets WCAG 2.2 AA (4.5:1). Teal, coral and mustard fail as text colours, so they are
+only used for borders, fills and decoration.
 
 ### Typography
-- **Headers**: Bold, 2xl-5xl
-- **Body**: Regular, base-lg
-- **Accent**: Semibold
+- **Display** (page and section titles): Jost 600/700, bundled with @fontsource
+- **Slab** (card headings, meal names): Zilla Slab 600/700
+- **Accent** (buttons): Bebas Neue 400, never bolded
+- **Body**: the system font stack
+- Fonts are bundled with the app, not loaded from a font CDN
+
+### Motion
+- Buttons press down on hover and click; cards don't move
+- Everything stops under `prefers-reduced-motion: reduce`
 
 ---
 

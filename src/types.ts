@@ -16,7 +16,7 @@ export interface MealPrep {
 }
 
 export interface MealPlan {
-  theme: string;
+  theme: CuisineTheme;
   meals: Meal[];
   /** Mixes to make once before the week starts (recipe-library plans only). */
   prep?: MealPrep[];
@@ -29,12 +29,12 @@ export interface GroceryItem {
 }
 
 export const CUISINE_THEMES = [
-  { id: 'italian', name: 'Italian', emoji: '🇮🇹' },
-  { id: 'mexican', name: 'Mexican', emoji: '🇲🇽' },
+  { id: 'italian', name: 'Italian', emoji: '🍝' },
+  { id: 'mexican', name: 'Mexican', emoji: '🌮' },
   { id: 'asian', name: 'Asian', emoji: '🥢' },
-  { id: 'mediterranean', name: 'Mediterranean', emoji: '🫒' },
+  { id: 'mediterranean', name: 'Mediterranean', emoji: '🥙' },
   { id: 'american', name: 'American', emoji: '🍔' },
-  { id: 'indian', name: 'Indian', emoji: '🇮🇳' },
+  { id: 'indian', name: 'Indian', emoji: '🍛' },
 ] as const;
 
 export type CuisineTheme = typeof CUISINE_THEMES[number]['id'];

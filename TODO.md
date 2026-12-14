@@ -77,11 +77,27 @@ Enable users to automatically add generated grocery lists to their Walmart cart 
 
 ## Other Future Features
 
-### Recipe Images (In Progress)
-- ✅ Stable Diffusion integration
-- ✅ SDXL-Turbo model
-- 🔄 Debugging image generation issues
-- ⏳ Improve image quality and consistency
+### Recipe Images (Removed)
+- ❌ **Not feasible with current browser libraries.** Removed in Dec 2026.
+- **Why:** Transformers.js (3.8.1) has no `text-to-image` pipeline. Calling
+  `pipeline('text-to-image', 'Xenova/sd-turbo')` fails with "Unsupported
+  pipeline", so the image option could never produce an image.
+
+**Attempted solutions** (from the `claude/add-recipe-images` branch, Nov 2025):
+1. ✗ Transformers.js - doesn't support text-to-image pipelines
+2. ✗ Foodish API - returns random food images that don't match recipes
+3. ⏸️ MLC-AI web-stable-diffusion - needs manual Python model conversion, no npm package
+
+**Why MLC-AI SD isn't practical:**
+- No pre-built models (unlike WebLLM)
+- Hours of setup: Python + TVM Unity + emscripten + Rust + wasm-pack
+- ~2GB additional download, 20-60 seconds per image, high GPU memory use
+
+**Alternatives if this comes back:**
+- Replicate API (~$0.001/image, needs a backend and API key, breaks "no backend")
+- Unsplash API for generic food photography
+- Emoji or SVG illustrations per dish type
+- Wait for a WebGPU Stable Diffusion with an npm package
 
 ### User Preferences
 - Dietary restrictions (vegetarian, vegan, gluten-free, etc.)

@@ -1,6 +1,8 @@
 import { CUISINE_THEMES } from '../types';
 import type { CuisineTheme } from '../types';
-import { libraryRecipeCount, testedRecipeCount } from '../data/recipes';
+import { libraryRecipeCount } from '../data/recipes';
+import { cuisineStyle } from './cuisineStyle';
+import { Check } from './StorePicker';
 import { Emoji } from './ui';
 
 interface ThemePickerProps {
@@ -8,42 +10,36 @@ interface ThemePickerProps {
   onSelect: (theme: CuisineTheme) => void;
 }
 
+/** Bold colour tiles, one per cuisine. The colour is only behind a short label, so it stays readable. */
 export function ThemePicker({ selected, onSelect }: ThemePickerProps) {
   return (
-    <>
-      <h3 className="relative z-10 font-display font-bold text-ink text-xl sm:text-3xl mb-6 text-center">
-        Choose a cuisine
-      </h3>
-      <div className="relative z-10 grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
+    <section aria-labelledby="cuisine-heading" className="mb-8">
+      <h2 id="cuisine-heading" className="font-slab font-bold text-subhead mb-3">
+        What are you craving?
+      </h2>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {CUISINE_THEMES.map(theme => {
           const isSelected = selected === theme.id;
-          const cookbook = libraryRecipeCount(theme.id);
-          const tested = testedRecipeCount(theme.id);
+          const ready = libraryRecipeCount(theme.id) > 0;
           return (
             <button
               key={theme.id}
               onClick={() => onSelect(theme.id)}
               aria-pressed={isSelected}
-              className={`relative min-h-11 p-3 sm:p-6 rounded-2xl border-4 text-ink transition-[transform,box-shadow,border-color] ${
-                isSelected
-                  ? 'border-ink bg-mustard ring-4 ring-ink/30 shadow-xl motion-safe:scale-[1.03]'
-                  : 'border-teal bg-cream hover:border-ink hover:shadow-lg motion-safe:hover:scale-[1.03]'
-              }`}
+              className={`relative flex flex-col justify-between items-start gap-3 min-h-24 p-3 sm:p-4 rounded-xl border-2 border-ink text-left transition-transform ${
+                cuisineStyle(theme.id).fill
+              } ${isSelected ? 'outline-3 outline-offset-2 outline-ink' : 'motion-safe:hover:-translate-y-0.5'}`}
             >
-              {isSelected && (
-                <span className="absolute top-2 right-2 rounded-full bg-ink text-cream text-xs font-bold px-2 py-0.5">
-                  ✓ Selected
-                </span>
-              )}
-              <Emoji className="block text-4xl sm:text-6xl mb-2">{theme.emoji}</Emoji>
-              <span className="block font-slab font-bold text-lg sm:text-xl break-words">{theme.name}</span>
-              <span className={`block mt-1 text-sm font-semibold ${isSelected ? 'text-ink' : 'text-muted'}`}>
-                {cookbook > 0 ? `${cookbook} cookbook recipes${tested > 0 ? `, ${tested} tested` : ''}` : 'AI only'}
+              {isSelected && <Check />}
+              <Emoji className="text-3xl">{theme.emoji}</Emoji>
+              <span>
+                <span className="block font-bold leading-tight">{theme.name}</span>
+                <span className="block text-caption font-semibold">{ready ? 'Ready now' : 'With AI'}</span>
               </span>
             </button>
           );
         })}
       </div>
-    </>
+    </section>
   );
 }

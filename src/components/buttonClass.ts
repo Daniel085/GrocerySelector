@@ -1,12 +1,14 @@
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-full font-accent tracking-wide disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
-/** Button styles. Every one is at least 44px tall, so it can be hit on a phone. */
+/** Button styles. Every one is at least 44px tall, so it can be hit on a phone. One primary per screen. */
 export const buttonClass = {
-  /** The main action on a screen: white on cta, 5.5:1. */
-  primary: `retro-button ${base} min-h-12 bg-cta hover:bg-cta-hover text-white text-xl sm:text-2xl px-6 sm:px-10 py-3`,
-  /** A second main action, in teal: white on action, 5.7:1. */
-  action: `retro-button retro-button-action ${base} min-h-12 bg-action hover:bg-action-hover text-white text-xl sm:text-2xl px-6 sm:px-10 py-3`,
-  /** Lower-emphasis actions: ink on cream. */
-  secondary: `${base} min-h-11 bg-cream hover:bg-mustard/40 text-ink border-3 border-ink text-lg px-5 py-2 transition-colors`,
+  /** The main action: white on ink, 13.7:1. */
+  primary: `${base} min-h-12 bg-ink hover:bg-ink-hover text-white text-body px-6 py-3`,
+  /** A second choice next to the primary. */
+  secondary: `${base} min-h-12 bg-surface hover:bg-tint text-ink border border-ink/30 text-body px-5 py-3`,
+  /** Small actions in headers and notices. */
+  small: `${base} min-h-11 bg-surface hover:bg-tint text-ink border border-ink/30 text-meta px-4 py-2`,
+  /** Text-only actions, like Start over. */
+  quiet: `${base} min-h-11 text-ink hover:bg-tint text-meta px-3 py-2`,
 };

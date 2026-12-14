@@ -1,91 +1,168 @@
-import { useEffect, useRef } from 'react';
-import type { MealPlan } from '../types';
-import { CUISINE_THEMES, STORES } from '../types';
+import { useState } from 'react';
+import type { GroceryItem, Meal, MealPlan } from '../types';
+import { CUISINE_THEMES } from '../types';
+import { sectionFor } from '../utils/storeSections';
+import { cuisineStyle } from './cuisineStyle';
+import { Segmented, Sheet } from './ui';
 import { buttonClass } from './buttonClass';
 
 interface MealPlanViewProps {
   plan: MealPlan;
-  onStartOver: () => void;
-  /** Move focus to the heading when shown, so keyboard and screen reader users land on the new plan. */
-  autoFocus?: boolean;
+  groceryList: GroceryItem[];
 }
 
-export function MealPlanView({ plan, onStartOver, autoFocus = false }: MealPlanViewProps) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (autoFocus) heading.current?.focus();
-  }, [autoFocus]);
+const cuisineName = (id?: string) => CUISINE_THEMES.find(t => t.id === id)?.name;
 
-  const cuisineName = (id?: string) => CUISINE_THEMES.find(t => t.id === id)?.name;
-  const storeName = STORES.find(s => s.id === plan.store)?.name;
-  const title = storeName ? `Your ${storeName} week` : `Your ${cuisineName(plan.theme) ?? ''} meal plan`;
+/** The week as one short row per dinner. A row opens the dinner in a sheet. */
+export function MealPlanView({ plan, groceryList }: MealPlanViewProps) {
+  const [openDay, setOpenDay] = useState<number | null>(null);
+  const meals = plan.meals;
+  const openIndex = meals.findIndex(meal => meal.day === openDay);
+  // Fresh things bought once and used on more than one night: the point of the plan. Pantry staples are shared by nearly everything, so they don't count.
+  const sharedWith = (day: number) =>
+    groceryList.filter(item => item.usedInDays.includes(day) && item.usedInDays.length > 1 && (item.section ?? sectionFor(item)) !== 'Pantry').length;
 
   return (
-    <section aria-labelledby="plan-heading" className="retro-card food-accent relative overflow-hidden p-4 sm:p-8 mb-8 text-ink">
-      <div className="relative z-10 flex flex-wrap justify-between items-center gap-4 mb-6 sm:mb-8">
-        <h2 id="plan-heading" ref={heading} tabIndex={-1} className="font-display font-bold text-2xl sm:text-4xl break-words retro-text-shadow">
-          {title}
-        </h2>
-        <button onClick={onStartOver} className={buttonClass.secondary}>
-          Start over
-        </button>
-      </div>
-
-      {storeName && (
-        <p className="relative z-10 mb-6">
-          Five dinners from one {storeName} trip{plan.servings ? `, each serving ${plan.servings}` : ''}. They're in cooking order: fish and
-          rotisserie chicken first, while they're freshest.
-        </p>
-      )}
-
+    <>
       {plan.prep?.map(prep => (
-        <div key={prep.name} className="relative z-10 mb-8 p-4 sm:p-5 rounded-2xl bg-mustard/30 border-2 border-action">
-          <h3 className="font-slab font-bold text-xl sm:text-2xl mb-2 capitalize">Make once: {prep.name}</h3>
-          <p>
-            Mix together {prep.ingredients.join(', ')}. Makes {prep.yields}.
+        <div key={prep.name} className="mb-4 p-4 rounded-2xl bg-tint">
+          <h3 className="font-slab font-bold text-subhead">Make once: {prep.name.toLowerCase()}</h3>
+          <p className="text-meta mt-1">
+            Mix {prep.ingredients.join(', ')}. Makes {prep.yields}.
           </p>
         </div>
       ))}
 
-      <ol className="relative z-10 space-y-8">
-        {plan.meals.map(meal => (
-          <li key={meal.day} className="border-l-8 border-coral pl-4 sm:pl-6 py-2 rounded-r-2xl bg-gradient-to-r from-sage/30 to-transparent">
-            <h3 className="font-slab font-bold text-2xl sm:text-3xl mb-3 break-words">
-              Day {meal.day}: {meal.name}
-              {meal.untested && (
-                <span className="ml-3 align-middle inline-block text-sm font-body font-bold bg-mustard text-ink border-2 border-ink px-3 py-1 rounded-full">
-                  Untested recipe
+      <ol className="bg-surface rounded-2xl border border-line overflow-hidden">
+        {meals.map(meal => {
+          const style = cuisineStyle(meal.cuisine ?? plan.theme);
+          const shared = sharedWith(meal.day);
+          const meta = [cuisineName(meal.cuisine), meal.minutes && `${meal.minutes} min`, shared > 0 && `shares ${shared} fresh item${shared > 1 ? 's' : ''}`]
+            .filter(Boolean)
+            .join(' · ');
+          return (
+            <li key={meal.day} className="border-b border-line last:border-b-0">
+              <button
+                onClick={() => setOpenDay(meal.day)}
+                className={`w-full flex items-center gap-4 min-h-11 pl-4 pr-3 py-4 text-left border-l-4 ${style.bar} hover:bg-paper transition-colors`}
+              >
+                <span className={`font-slab font-bold text-headline w-6 text-center shrink-0 ${style.deep}`} aria-label={`Day ${meal.day}`}>
+                  {meal.day}
                 </span>
-              )}
-            </h3>
-            {(meal.cuisine || meal.minutes) && (
-              <p className="text-muted font-semibold mb-3">
-                {[cuisineName(meal.cuisine), meal.minutes && `about ${meal.minutes} minutes`].filter(Boolean).join(' · ')}
-              </p>
-            )}
-            {meal.untested && (
-              <p className="text-warn font-medium mb-4">Nobody has cooked this one yet, so treat the times and seasoning as a starting point.</p>
-            )}
-            {meal.testNote && <p className="text-action-ink font-medium mb-4">Cook's note: {meal.testNote}</p>}
-
-            <h4 className="font-slab font-bold text-lg mb-2">Ingredients</h4>
-            <ul className="list-disc pl-5 space-y-1.5 mb-4">
-              {meal.ingredients.map((ingredient, i) => (
-                <li key={i} className="leading-relaxed">
-                  {ingredient}
-                </li>
-              ))}
-            </ul>
-
-            {meal.instructions && (
-              <>
-                <h4 className="font-slab font-bold text-lg mb-2">Instructions</h4>
-                <p className="leading-relaxed whitespace-pre-line">{meal.instructions}</p>
-              </>
-            )}
-          </li>
-        ))}
+                <span className="flex-1 min-w-0">
+                  <span className="block font-slab font-bold text-subhead break-words">{meal.name}</span>
+                  {meta && <span className="block text-meta text-muted">{meta}</span>}
+                  {meal.untested && (
+                    <span className="inline-block mt-1 rounded-full bg-warn-tint text-ink text-caption font-semibold px-2 py-0.5">Untested</span>
+                  )}
+                </span>
+                <span aria-hidden="true" className="text-control text-subhead">
+                  ›
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ol>
-    </section>
+
+      {/* Always mounted, so closing it hands focus back to the row that opened it. */}
+      <DinnerSheet
+        meal={meals[openIndex]}
+        cuisine={meals[openIndex]?.cuisine ?? plan.theme}
+        previous={meals[openIndex - 1]}
+        next={meals[openIndex + 1]}
+        onGo={setOpenDay}
+        onClose={() => setOpenDay(null)}
+      />
+    </>
+  );
+}
+
+/** Splits instructions into numbered steps: by line if it has lines, otherwise by sentence. */
+function toSteps(instructions: string): string[] {
+  const lines = instructions.split('\n').map(line => line.replace(/^\s*(?:\d+[.)]|[-•*])\s*/, '').trim()).filter(Boolean);
+  if (lines.length > 1) return lines;
+  return instructions.split(/(?<=[.!?])\s+(?=[A-Z0-9])/).map(step => step.trim()).filter(Boolean);
+}
+
+interface DinnerSheetProps {
+  /** The dinner to show; none keeps the sheet closed. */
+  meal?: Meal;
+  cuisine?: Meal['cuisine'];
+  previous?: Meal;
+  next?: Meal;
+  onGo: (day: number) => void;
+  onClose: () => void;
+}
+
+function DinnerSheet({ meal, cuisine, previous, next, onGo, onClose }: DinnerSheetProps) {
+  const [tab, setTab] = useState<'ingredients' | 'steps'>('ingredients');
+  const style = cuisineStyle(cuisine);
+  if (!meal) return <Sheet open={false} onClose={onClose} title="">{null}</Sheet>;
+  const eyebrow = [`Day ${meal.day}`, cuisineName(cuisine), meal.minutes && `${meal.minutes} min`].filter(Boolean).join(' · ');
+
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      band={style.fill.split(' ')[0]}
+      eyebrow={<span className={`font-semibold ${style.deep}`}>{eyebrow}</span>}
+      title={meal.name}
+      footer={
+        <div className="flex gap-2">
+          {/* The first and last dinners leave their slot empty rather than show a dead button. */}
+          {previous ? (
+            <button onClick={() => onGo(previous.day)} className={`${buttonClass.secondary} flex-1`}>
+              ‹ Day {previous.day}
+            </button>
+          ) : (
+            <span className="flex-1" />
+          )}
+          {next ? (
+            <button onClick={() => onGo(next.day)} className={`${buttonClass.secondary} flex-1`}>
+              Day {next.day} ›
+            </button>
+          ) : (
+            <span className="flex-1" />
+          )}
+        </div>
+      }
+    >
+      {meal.untested && (
+        <p className="mb-4 p-3 rounded-xl bg-warn-tint text-meta">
+          <strong>Untested recipe.</strong> Nobody has cooked this one yet, so treat the times and seasoning as a starting point.
+        </p>
+      )}
+      {meal.testNote && <p className="mb-4 p-3 rounded-xl bg-tint text-meta">Cook's note: {meal.testNote}</p>}
+
+      <Segmented
+        label="Show"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { id: 'ingredients', label: `Ingredients (${meal.ingredients.length})` },
+          { id: 'steps', label: 'Steps' },
+        ]}
+      />
+
+      {tab === 'ingredients' ? (
+        <ul className="mt-3">
+          {meal.ingredients.map((ingredient, i) => (
+            <li key={i} className="py-2.5 border-b border-line last:border-b-0">
+              {ingredient}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ol className="mt-3 space-y-4">
+          {toSteps(meal.instructions).map((step, i) => (
+            <li key={i} className="flex gap-3">
+              <span className={`font-slab font-bold text-subhead w-6 shrink-0 ${style.deep}`}>{i + 1}</span>
+              <span className="leading-relaxed">{step}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Sheet>
   );
 }

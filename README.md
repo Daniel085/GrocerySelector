@@ -62,7 +62,7 @@ Pushing to `main` deploys to GitHub Pages through GitHub Actions (`.github/workf
 ```
 src/
 ├── App.tsx                   # Page layout: picks which sections to show
-├── components/               # ThemePicker, PlanActions, SetupPanel, MealPlanView, GroceryListCard, ...
+├── components/               # StorePicker, ThemePicker, MealPlanView, GroceryChecklist, AI sheet, ...
 ├── hooks/
 │   ├── useWebLLM.ts          # Loads the model on demand, generates text
 │   ├── useMealPlan.ts        # The current plan: generate, cookbook, save, start over

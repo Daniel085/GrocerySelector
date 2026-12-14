@@ -9,9 +9,18 @@ export interface Meal {
   testNote?: string;
   /** Start-to-table time, for cookbook recipes. */
   minutes?: number;
-  /** Shown on store plans, where the week mixes cuisines. */
+  /** The dinner's own cuisine, since a week can mix several. */
   cuisine?: CuisineTheme;
+  /** Built on something that spoils soon (fresh fish, a cooked chicken): cook it early in the week. */
+  cookFirst?: boolean;
+  /** Set when the ingredient amounts were scaled: how many people the steps were written for. */
+  writtenFor?: number;
+  /** Things the shopper asked to leave out that this dinner's ingredients seem to include (AI plans). */
+  contains?: AvoidId[];
 }
+
+/** What happened to a planned dinner. No status means it is still to cook. */
+export type MealStatus = 'cooked' | 'skipped';
 
 export interface MealPrep {
   name: string;
@@ -20,12 +29,14 @@ export interface MealPrep {
 }
 
 export interface MealPlan {
-  /** The cuisine of a cuisine plan. A store plan mixes cuisines and has `store` instead. */
-  theme?: CuisineTheme;
+  /** The cuisines chosen for a cuisine plan. A store plan has `store` instead. */
+  themes?: CuisineTheme[];
   /** The store a one-trip plan was built for. */
   store?: StoreId;
-  /** How many people each dinner feeds, when the plan knows. */
-  servings?: number;
+  /** How many people each dinner feeds. */
+  people?: number;
+  /** How many dinners were asked for, when fewer recipes fit than that. */
+  requested?: number;
   /** Staples the recipes assume are at home, for the shopper to check before the trip. */
   staples?: string[];
   meals: Meal[];
@@ -43,7 +54,33 @@ export interface GroceryItem {
   note?: string;
   /** What to buy if the store is out of it. */
   swap?: string;
+  /** What to do with it when the shopping comes home, e.g. how to split a big pack. */
+  atHome?: string;
 }
+
+/** Things a household can ask to leave out. Matched against ingredient names: see utils/food.ts. */
+export const AVOIDABLES = [
+  { id: 'meat', name: 'Meat and fish' },
+  { id: 'pork', name: 'Pork' },
+  { id: 'fish', name: 'Fish and seafood' },
+  { id: 'dairy', name: 'Dairy' },
+  { id: 'nuts', name: 'Nuts' },
+] as const;
+export type AvoidId = typeof AVOIDABLES[number]['id'];
+
+/** What the shopper asked for this week. */
+export interface PlanSettings {
+  dinners: number;
+  people: number;
+  /** How many of the dinners must take QUICK_MINUTES or less. */
+  quickNights: number;
+  avoid: AvoidId[];
+}
+
+export const QUICK_MINUTES = 30;
+export const DINNER_RANGE = { min: 2, max: 7 };
+export const PEOPLE_RANGE = { min: 1, max: 8 };
+export const DEFAULT_SETTINGS: PlanSettings = { dinners: 5, people: 4, quickNights: 0, avoid: [] };
 
 export const STORES = [{ id: 'costco', name: 'Costco' }] as const;
 export type StoreId = typeof STORES[number]['id'];

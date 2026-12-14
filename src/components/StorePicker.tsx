@@ -8,7 +8,7 @@ export type ShopAt = StoreId | 'any';
 // Plain white tiles: no store colours, so the app never looks like a store's own.
 const OPTIONS: { id: ShopAt; emoji: string; name: string; detail: string }[] = [
   { id: 'any', emoji: '🧺', name: 'Any supermarket', detail: 'Pick a cuisine' },
-  { id: 'costco', emoji: '🛒', name: 'Costco', detail: 'One trip, dinners for four' },
+  { id: 'costco', emoji: '🛒', name: 'Costco', detail: 'One trip, one short list' },
 ];
 
 interface StorePickerProps {

@@ -1,26 +1,42 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CUISINE_THEMES, STORES } from '../types';
-import type { CuisineTheme, GroceryItem, MealPlan, StoreId } from '../types';
+import type { CuisineTheme, GroceryItem, MealPlan, MealStatus, PlanSettings, StoreId } from '../types';
 import { generateMealPlanPrompt } from '../utils/prompts';
-import { generateGroceryList, parseMealPlan, PLAN_DAYS } from '../utils/mealParser';
+import { generateGroceryList, parseMealPlan } from '../utils/mealParser';
+import { contains } from '../utils/food';
 import { buildLibraryPlan, buildStorePlan } from '../data/recipes';
 
 const STORAGE_KEY = 'groceryselector.plan.v1';
 const EMPTY: string[] = [];
+const NO_STATUSES: Record<number, MealStatus> = {};
+
+/** The three lists of ticks a plan keeps. */
+export type TickList = 'have' | 'needStaples' | 'checked';
 
 interface SavedPlan {
   mealPlan: MealPlan;
   groceryList: GroceryItem[];
-  /** Names ticked off on a store checklist: items in the cart and staples found at home. */
+  /** Items already at home, so left off the shopping list. */
+  have?: string[];
+  /** Staples that have run out, so added to the shopping list. */
+  needStaples?: string[];
+  /** Items in the cart. */
   checked?: string[];
+  /** Dinners cooked or skipped, by day number. */
+  statuses?: Record<number, MealStatus>;
 }
 
 /** The last plan, so a reload or a phone dropping the tab doesn't lose it. */
 function loadSaved(): SavedPlan | null {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as SavedPlan | null;
+    // Plans saved before a week could mix cuisines had one `theme` and `servings`.
+    const old = saved?.mealPlan as (MealPlan & { theme?: CuisineTheme; servings?: number }) | undefined;
+    if (saved && old?.theme && !old.themes) saved.mealPlan = { ...old, themes: [old.theme], people: old.people ?? old.servings };
+    const themes = saved?.mealPlan?.themes;
     const known =
-      CUISINE_THEMES.some(t => t.id === saved?.mealPlan?.theme) || STORES.some(s => s.id === saved?.mealPlan?.store);
+      (Array.isArray(themes) && themes.length > 0 && themes.every(id => CUISINE_THEMES.some(t => t.id === id))) ||
+      STORES.some(s => s.id === saved?.mealPlan?.store);
     if (saved && known && Array.isArray(saved.mealPlan.meals) && Array.isArray(saved.groceryList)) return saved;
   } catch {
     // Unreadable or blocked storage: start fresh.
@@ -36,6 +52,8 @@ function save(plan: SavedPlan | null) {
     // Private mode or full storage: the plan still works, it just won't survive a reload.
   }
 }
+
+const NOTHING_FITS = "No recipes fit what you're leaving out. Leave out less, or choose another cuisine or store.";
 
 export type GenerationStatus = 'idle' | 'writing' | 'reading';
 
@@ -56,21 +74,27 @@ export function useMealPlan({ generate, interrupt }: Options) {
   useEffect(() => save(plan), [plan]);
 
   const generateWithAI = useCallback(
-    async (theme: CuisineTheme) => {
+    async (themes: CuisineTheme[], settings: PlanSettings) => {
       cancelled.current = false;
       setError(null);
       setCleared(null);
       setStatus('writing');
       setStartedAt(Date.now());
       try {
-        const response = await generate(generateMealPlanPrompt(theme));
+        const response = await generate(generateMealPlanPrompt(themes, settings));
         if (cancelled.current) return;
         setStatus('reading');
-        const mealPlan = parseMealPlan(response, theme);
-        if (!mealPlan) {
-          setError(`The AI's answer didn't include a complete ${PLAN_DAYS}-day plan. This happens now and then: try again, or plan from the cookbook.`);
+        const parsed = parseMealPlan(response, themes, settings.dinners);
+        if (!parsed) {
+          setError(`The AI's answer didn't include ${settings.dinners} complete dinners. This happens now and then: try again, or plan from the cookbook.`);
           return;
         }
+        // The AI was asked to leave things out, but nothing makes it obey: flag any dinner that seems not to.
+        const meals = parsed.meals.map(meal => {
+          const found = contains(meal.ingredients).filter(id => settings.avoid.includes(id));
+          return found.length > 0 ? { ...meal, contains: found } : meal;
+        });
+        const mealPlan = { ...parsed, meals, people: settings.people };
         setPlan({ mealPlan, groceryList: generateGroceryList(mealPlan) });
       } catch (err) {
         if (cancelled.current) return;
@@ -93,25 +117,39 @@ export function useMealPlan({ generate, interrupt }: Options) {
     interrupt();
   }, [interrupt]);
 
-  const planFromCookbook = useCallback((theme: CuisineTheme) => {
-    const built = buildLibraryPlan(theme);
-    if (!built) return;
-    setError(null);
+  const planFromCookbook = useCallback((themes: CuisineTheme[], settings: PlanSettings) => {
+    const built = buildLibraryPlan(themes, settings);
     setCleared(null);
-    setPlan(built);
+    setError(built ? null : NOTHING_FITS);
+    if (built) setPlan(built);
+    return built !== null;
   }, []);
 
-  const planFromStore = useCallback((store: StoreId) => {
-    setError(null);
+  const planFromStore = useCallback((store: StoreId, settings: PlanSettings) => {
+    const built = buildStorePlan(store, settings);
     setCleared(null);
-    setPlan(buildStorePlan(store));
+    setError(built ? null : NOTHING_FITS);
+    if (built) setPlan(built);
+    return built !== null;
   }, []);
 
-  const toggleChecked = useCallback((name: string) => {
+  /** Ticks or unticks a name on one of the plan's lists. */
+  const toggle = useCallback((list: TickList, name: string) => {
     setPlan(current => {
       if (!current) return current;
-      const checked = current.checked ?? [];
-      return { ...current, checked: checked.includes(name) ? checked.filter(n => n !== name) : [...checked, name] };
+      const names = current[list] ?? [];
+      return { ...current, [list]: names.includes(name) ? names.filter(n => n !== name) : [...names, name] };
+    });
+  }, []);
+
+  /** Marks a dinner cooked or skipped; null puts it back to "to cook". */
+  const setMealStatus = useCallback((day: number, status: MealStatus | null) => {
+    setPlan(current => {
+      if (!current) return current;
+      const statuses = { ...current.statuses };
+      if (status) statuses[day] = status;
+      else delete statuses[day];
+      return { ...current, statuses };
     });
   }, []);
 
@@ -131,7 +169,10 @@ export function useMealPlan({ generate, interrupt }: Options) {
   return {
     mealPlan: plan?.mealPlan ?? null,
     groceryList: plan?.groceryList ?? [],
+    have: plan?.have ?? EMPTY,
+    needStaples: plan?.needStaples ?? EMPTY,
     checked: plan?.checked ?? EMPTY,
+    statuses: plan?.statuses ?? NO_STATUSES,
     status,
     startedAt,
     error,
@@ -140,7 +181,8 @@ export function useMealPlan({ generate, interrupt }: Options) {
     cancel,
     planFromCookbook,
     planFromStore,
-    toggleChecked,
+    toggle,
+    setMealStatus,
     startOver,
     undoStartOver,
     dismissError,

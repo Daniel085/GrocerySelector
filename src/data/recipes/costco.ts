@@ -229,7 +229,7 @@ const BIG_PACK = 'Comes in a large pack: freeze what this week doesn\'t use.';
 /** Every ingredient the recipes above shop for, with where to find it. */
 export const COSTCO_ITEMS: Record<string, StoreItem> = {
   avocado: { section: 'Produce', note: 'Sold by the bag. Pick firm ones if you cook them late in the week.', swap: 'ready-made guacamole' },
-  'baby spinach': { section: 'Produce', note: 'Sold in a large tub. The extra is good in eggs or smoothies.', swap: 'kale, or frozen spinach' },
+  'baby spinach': { section: 'Produce', note: 'Sold in a large tub. The extra is good in eggs or smoothies.', swap: 'kale, or frozen spinach', atHome: 'Put a paper towel in the tub to keep it dry. Freeze a few handfuls for cooking if the week looks busy.' },
   'bell pepper': { section: 'Produce', note: 'Sold by the bag, any colours.' },
   'broccoli florets': { section: 'Produce', note: 'Sold in a large bag.', swap: 'frozen broccoli florets' },
   garlic: { section: 'Produce', note: 'Sold as a bag of whole heads; it keeps for weeks.' },
@@ -237,17 +237,17 @@ export const COSTCO_ITEMS: Record<string, StoreItem> = {
   'sweet potato': { section: 'Produce', note: 'Sold by the bag; they keep for weeks.', swap: 'gold potatoes' },
   'yellow onion': { section: 'Produce', note: 'Sold by the bag; they keep for weeks.' },
 
-  'boneless, skinless chicken thighs': { section: 'Meat and fish', note: BIG_PACK, swap: 'chicken breasts' },
-  'ground beef': { section: 'Meat and fish', note: BIG_PACK, swap: 'ground turkey' },
-  'rotisserie chicken': { section: 'Meat and fish', note: 'Cook with it within 3 days.', swap: '1 1/2 lb chicken thighs per half chicken, cooked through' },
-  'salmon fillets': { section: 'Meat and fish', note: 'Cook it within a day or two, or buy frozen.', swap: 'any firm fish fillets' },
+  'boneless, skinless chicken thighs': { section: 'Meat and fish', note: BIG_PACK, swap: 'chicken breasts', atHome: "Keep what you'll cook in the next two days in the fridge. Freeze the rest today, in dinner-size bags with the date on." },
+  'ground beef': { section: 'Meat and fish', note: BIG_PACK, swap: 'ground turkey', atHome: "Split it into the amounts each dinner needs. Fridge what you'll cook in two days; freeze the rest flat, with the date on." },
+  'rotisserie chicken': { section: 'Meat and fish', note: 'Cook with it within 3 days.', swap: '1 1/2 lb chicken thighs per half chicken, cooked through', atHome: "If more than one dinner uses it, pull all the meat off tonight and split it into a tub for each. Freeze any you won't use within 3 days." },
+  'salmon fillets': { section: 'Meat and fish', note: 'Cook it within a day or two, or buy frozen.', swap: 'any firm fish fillets', atHome: "Fridge, and cook it first. If that won't be within two days, freeze it today." },
 
-  'basil pesto': { section: 'Fridge', note: 'A large jar: freeze the rest in an ice-cube tray.' },
+  'basil pesto': { section: 'Fridge', note: 'A large jar: freeze the rest in an ice-cube tray.', atHome: 'Once opened, spoon what this week won\'t use into an ice-cube tray and freeze it.' },
   'grated Parmesan': { section: 'Fridge', swap: 'a wedge of Parmesan to grate' },
   'plain Greek yogurt': { section: 'Fridge', note: 'A large tub. It stands in for sour cream here.', swap: 'sour cream' },
-  'shredded Mexican cheese blend': { section: 'Fridge', note: 'A large bag: it freezes well.', swap: 'shredded cheddar' },
+  'shredded Mexican cheese blend': { section: 'Fridge', note: 'A large bag: it freezes well.', swap: 'shredded cheddar', atHome: "Freeze half the bag if you won't finish it in two weeks." },
 
-  'flour tortillas': { section: 'Bakery', note: 'A large pack: they freeze well.' },
+  'flour tortillas': { section: 'Bakery', note: 'A large pack: they freeze well.', atHome: "Freeze what this week won't use, with paper between every few so they come apart." },
 
   'black beans (15 oz can)': { section: 'Pantry', note: 'Sold as a case of cans.' },
   'jasmine rice': { section: 'Pantry', note: 'A very large bag that lasts months.', swap: 'any long-grain white rice' },

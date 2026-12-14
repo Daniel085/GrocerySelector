@@ -1,6 +1,6 @@
 # 🍽️ Grocery Selector
 
-Plan five dinners that share ingredients, and get one grocery list for all of them. Mexican and Asian weeks come from a built-in cookbook with no download; for any cuisine, an AI model can write new meals right in your browser.
+Plan the week's dinners so they share ingredients, and get one grocery list for all of them. Mexican and Asian weeks come from a built-in cookbook with no download; for any cuisine, an AI model can write new meals right in your browser.
 
 ## 🚀 Live Demo
 
@@ -8,9 +8,15 @@ Plan five dinners that share ingredients, and get one grocery list for all of th
 
 ## Features
 
-- **One-trip Costco plans**: five dinners for four from one short list, a checklist in store-section order with swaps, and a reminder of staples to check at home
+- **Your week, your numbers**: 2 to 7 dinners, for 1 to 8 people, with amounts scaled to match
+- **Mix cuisines**: pick more than one and the dinners are spread across them
+- **Busy nights and things to leave out**: ask for dinners of 30 minutes or less, and leave out meat, pork, fish, dairy or nuts (read from our ingredient lists, not product labels)
+- **A list in two steps**: tick what's already at home so it comes off the list, then shop from a checklist in store-section order
+- **A week that bends**: dinners aren't pinned to days; mark one cooked or skipped, and a skipped dinner says what to freeze or use up today
+- **When you get home**: how to split and freeze the big packs
+- **One-trip Costco plans**: dinners from one short list, with swaps for items that may be missing
 - **Cookbook plans, no download**: 16 recipes (8 Mexican, 8 Asian) chosen to share ingredients across the week, with make-once mixes
-- **Optional in-browser AI**: WebLLM writes a 5-day plan for any of six cuisines; no backend, no API keys
+- **Optional in-browser AI**: WebLLM writes the week's dinners for any of six cuisines; no backend, no API keys
 - **One grocery list**: amounts are added up across the week ("2 + 1 + 2 cups rice" becomes 5 cups)
 - **Copy for shopping**: one line per item, like "2 lb ground beef", ready to paste into Walmart.com's search or a notes app
 - **Your plan is kept**: the last plan is saved in this browser, so a reload doesn't lose it
@@ -19,8 +25,8 @@ Plan five dinners that share ingredients, and get one grocery list for all of th
 
 1. **Say where you're shopping**: Costco for a one-trip plan, or any supermarket to choose a cuisine (Italian, Mexican, Asian, Mediterranean, American or Indian)
 2. **Plan the week**:
-   - Mexican or Asian: "Plan 5 days from the cookbook" works straight away
-   - Any cuisine: load the AI once, then "Write 5 new meals with AI"
+   - Mexican or Asian: "Plan 5 dinners" works straight away
+   - Any cuisine: load the AI once, then "Write 5 new dinners"
 3. **Shop**: copy the grocery list
 
 ## The AI model

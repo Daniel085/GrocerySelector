@@ -1,159 +1,132 @@
 /**
- * Device detection and capability checking for iPhone support
+ * Which AI model this device should run, if any.
+ *
+ * A web page can't read the exact phone model, so iPhones are sorted by screen
+ * class: the classes below arrived with the iPhone 15 Pro and newer, which
+ * have enough GPU memory for the small model. Some older phones share a
+ * screen class (an iPhone 14 Pro looks like a 15 Pro), so the app says
+ * "15 Pro or newer" rather than naming a model, and an unrecognised iPhone
+ * may still try. WebGPU support is checked separately, at run time.
  */
+
+export interface ModelInfo {
+  id: string;
+  label: string;
+  /** Download size, from the model repository. */
+  downloadMB: number;
+  /** GPU memory needed while running, from web-llm's model list. */
+  gpuMB: number;
+  /** Hugging Face commit the weights are pinned to. */
+  revision: string;
+}
+
+/** The compiled model libraries are pinned to this binary-mlc-llm-libs commit. */
+export const MODEL_LIB_REVISION = 'b8abdcc3cf23f1ad9ad72c865377d246961ffdc4';
+
+export const MODELS = {
+  full: {
+    id: 'Phi-3-mini-4k-instruct-q4f16_1-MLC',
+    label: 'Phi-3-mini',
+    downloadMB: 2152,
+    gpuMB: 3672,
+    revision: '7ecdc19b399efd7e967025c02496353e0dc50500',
+  },
+  small: {
+    id: 'SmolLM2-360M-Instruct-q4f16_1-MLC',
+    label: 'SmolLM2-360M',
+    downloadMB: 207,
+    gpuMB: 376,
+    revision: '3a622fd89e0216e8bb10c410c007c786baa8a033',
+  },
+} as const satisfies Record<string, ModelInfo>;
+
+export type DeviceTier = 'desktop' | 'mobile' | 'unsupported';
 
 export interface DeviceCapabilities {
-  isSupported: boolean;
-  tier: 'desktop' | 'tier1' | 'unsupported';
+  tier: DeviceTier;
   deviceName: string;
-  recommendedModel: string;
-  errorMessage?: string;
+  /** Null when this device can't run any model; cookbook plans still work. */
+  model: ModelInfo | null;
+  /** A caution to show before the download, or the reason AI is unavailable. */
+  note?: string;
 }
 
-/**
- * Detect if running on iOS
- */
-function isIOS(): boolean {
-  return /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+/** Portrait screen sizes (points) of iPhones from the 15 Pro onward. */
+const RECENT_IPHONE_SCREENS = new Set(['393x852', '430x932', '402x874', '440x956']);
+
+/** Portrait screen sizes of older iPhones, which don't have the GPU memory. */
+const OLDER_IPHONE_SCREENS = new Set(['320x568', '375x667', '414x736', '375x812', '414x896', '390x844', '428x926', '360x780']);
+
+export interface DeviceInfo {
+  userAgent: string;
+  platform: string;
+  maxTouchPoints: number;
+  screenWidth: number;
+  screenHeight: number;
 }
 
-/**
- * Detect iPhone model based on screen dimensions and GPU
- * Note: This is approximate - exact model detection is not possible from web
- */
-function detectiPhoneModel(): string | null {
-  if (!isIOS()) return null;
-
-  const width = window.screen.width;
-  const height = window.screen.height;
-  const pixelRatio = window.devicePixelRatio;
-
-  // iPhone 16 Pro Max (6.9" - 1320x2868 @460ppi, 3x)
-  if ((width === 440 && height === 956 && pixelRatio === 3) ||
-      (width === 956 && height === 440 && pixelRatio === 3)) {
-    return 'iPhone 16 Pro Max';
-  }
-
-  // iPhone 16 Pro (6.3" - 1206x2622 @460ppi, 3x)
-  if ((width === 402 && height === 874 && pixelRatio === 3) ||
-      (width === 874 && height === 402 && pixelRatio === 3)) {
-    return 'iPhone 16 Pro';
-  }
-
-  // iPhone 16 Plus (6.7" - 1290x2796 @460ppi, 3x)
-  if ((width === 430 && height === 932 && pixelRatio === 3) ||
-      (width === 932 && height === 430 && pixelRatio === 3)) {
-    return 'iPhone 16 Plus';
-  }
-
-  // iPhone 16 (6.1" - 1179x2556 @460ppi, 3x)
-  if ((width === 393 && height === 852 && pixelRatio === 3) ||
-      (width === 852 && height === 393 && pixelRatio === 3)) {
-    return 'iPhone 16';
-  }
-
-  // iPhone 15 Pro Max (6.7" - 1290x2796 @460ppi, 3x)
-  if ((width === 430 && height === 932 && pixelRatio === 3) ||
-      (width === 932 && height === 430 && pixelRatio === 3)) {
-    return 'iPhone 15 Pro Max';
-  }
-
-  // iPhone 15 Pro (6.1" - 1179x2556 @460ppi, 3x)
-  if ((width === 393 && height === 852 && pixelRatio === 3) ||
-      (width === 852 && height === 393 && pixelRatio === 3)) {
-    return 'iPhone 15 Pro';
-  }
-
-  // Fallback for other iPhones
-  return 'iPhone (Unknown Model)';
-}
-
-/**
- * Check if device is iPhone 15 Pro or better (Tier 1 support)
- */
-function isTier1iPhone(): boolean {
-  const model = detectiPhoneModel();
-  if (!model) return false;
-
-  const tier1Models = [
-    'iPhone 16 Pro Max',
-    'iPhone 16 Pro',
-    'iPhone 16 Plus',
-    'iPhone 16',
-    'iPhone 15 Pro Max',
-    'iPhone 15 Pro'
-  ];
-
-  return tier1Models.some(m => model.includes(m));
-}
-
-/**
- * Detect device capabilities and determine support level
- */
-export function detectDeviceCapabilities(): DeviceCapabilities {
-  // Desktop/Laptop - full support
-  if (!isIOS()) {
-    return {
-      isSupported: true,
-      tier: 'desktop',
-      deviceName: 'Desktop/Laptop',
-      recommendedModel: 'Phi-3-mini-4k-instruct-q4f16_1-MLC'
-    };
-  }
-
-  const iPhoneModel = detectiPhoneModel();
-
-  // iPhone 15 Pro+ (Tier 1) - use smaller model due to GPU memory limits
-  // iPhone Safari limits GPU buffers to ~410MB, so we need SmolLM2-360M (376MB)
-  if (isTier1iPhone()) {
-    return {
-      isSupported: true,
-      tier: 'tier1',
-      deviceName: iPhoneModel || 'iPhone 15 Pro+',
-      recommendedModel: 'SmolLM2-360M-Instruct-q4f16_1-MLC' // 376MB - fits in iOS GPU limits
-    };
-  }
-
-  // All other iOS devices - not supported
+function currentDevice(): DeviceInfo {
   return {
-    isSupported: false,
-    tier: 'unsupported',
-    deviceName: iPhoneModel || 'iPhone',
-    recommendedModel: '',
-    errorMessage: `This app requires an iPhone 15 Pro or newer to run AI locally in your browser. Your device (${iPhoneModel}) does not have sufficient GPU memory for on-device inference.`
+    userAgent: navigator.userAgent,
+    platform: navigator.platform,
+    maxTouchPoints: navigator.maxTouchPoints,
+    screenWidth: window.screen.width,
+    screenHeight: window.screen.height,
   };
 }
 
-/**
- * Check if WebGPU is available (required for Tier 1 iPhone support)
- */
-export async function checkWebGPUSupport(): Promise<boolean> {
-  if (!('gpu' in navigator)) {
-    return false;
+export function detectDeviceCapabilities(device: DeviceInfo = currentDevice()): DeviceCapabilities {
+  const ua = device.userAgent;
+  const isIPad = /iPad/.test(ua) || (device.platform === 'MacIntel' && device.maxTouchPoints > 1);
+  const isIPhone = /iPhone|iPod/.test(ua);
+
+  if (isIPad) {
+    return {
+      tier: 'mobile',
+      deviceName: 'iPad',
+      model: MODELS.small,
+      note: 'iPads run the smaller model to stay within Safari\'s GPU memory limits, so meals may be simpler than on a computer.',
+    };
   }
 
+  if (!isIPhone) {
+    return { tier: 'desktop', deviceName: 'Computer', model: MODELS.full };
+  }
+
+  const w = Math.min(device.screenWidth, device.screenHeight);
+  const h = Math.max(device.screenWidth, device.screenHeight);
+  const screen = `${w}x${h}`;
+
+  if (OLDER_IPHONE_SCREENS.has(screen)) {
+    return {
+      tier: 'unsupported',
+      deviceName: 'iPhone',
+      model: null,
+      note: 'AI generation needs an iPhone 15 Pro or newer. Cookbook plans work on any phone.',
+    };
+  }
+
+  return {
+    tier: 'mobile',
+    deviceName: RECENT_IPHONE_SCREENS.has(screen) ? 'iPhone (15 Pro or newer)' : 'iPhone',
+    model: MODELS.small,
+    note: RECENT_IPHONE_SCREENS.has(screen)
+      ? 'iPhones run a smaller model to stay within Safari\'s GPU memory limits, so meals may be simpler than on a computer. Some older iPhones share this screen size and may not be able to load it.'
+      : 'We couldn\'t recognise this iPhone. You can try the smaller model; if it fails, use the cookbook or a computer.',
+  };
+}
+
+/** True when the browser can give us a WebGPU adapter, which web-llm requires. */
+export async function hasWebGPU(): Promise<boolean> {
+  const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
+  if (!gpu) return false;
   try {
-    const { gpu } = navigator as Navigator & { gpu: { requestAdapter(): Promise<unknown> } };
-    const adapter = await gpu.requestAdapter();
-    return adapter !== null;
-  } catch (error) {
-    console.error('[DeviceDetection] WebGPU check failed:', error);
+    return (await gpu.requestAdapter()) !== null;
+  } catch {
     return false;
   }
 }
 
-/**
- * Get user-friendly device info for display
- */
-export function getDeviceDisplayInfo(): string {
-  const capabilities = detectDeviceCapabilities();
-
-  if (capabilities.tier === 'desktop') {
-    return 'Desktop/Laptop (Full support)';
-  } else if (capabilities.tier === 'tier1') {
-    return `${capabilities.deviceName} (Mobile support)`;
-  } else {
-    return `${capabilities.deviceName} (Not supported)`;
-  }
+export function formatMB(mb: number): string {
+  return mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${Math.round(mb)} MB`;
 }

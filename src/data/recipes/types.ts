@@ -1,6 +1,7 @@
 import type { CuisineTheme, Meal } from '../../types';
+import { formatQuantity } from '../../utils/mealParser';
 
-/** Units the grocery-list parser in utils/mealParser.ts already understands, plus '' for whole items. */
+/** Units the cookbook's own grocery list sums by, plus '' for whole items. */
 export type Unit = '' | 'lb' | 'oz' | 'cup' | 'tbsp' | 'tsp' | 'clove' | 'bunch';
 
 export interface LibraryIngredient {
@@ -42,25 +43,8 @@ export interface HouseMix {
   ingredients: LibraryIngredient[];
 }
 
-const FRACTIONS: [number, string][] = [
-  [0.25, '1/4'],
-  [0.33, '1/3'],
-  [0.5, '1/2'],
-  [0.67, '2/3'],
-  [0.75, '3/4'],
-];
-
-export function formatQuantity(quantity: number): string {
-  const whole = Math.floor(quantity);
-  const rest = Math.round((quantity - whole) * 100) / 100;
-  const fraction = FRACTIONS.find(([value]) => Math.abs(value - rest) < 0.02)?.[1];
-  if (rest === 0) return String(whole);
-  if (!fraction) return String(quantity);
-  return whole > 0 ? `${whole} ${fraction}` : fraction;
-}
-
 export function formatIngredient({ quantity, unit, name }: LibraryIngredient): string {
-  return [formatQuantity(quantity), unit, name].filter(Boolean).join(' ');
+  return `${formatQuantity(quantity, unit)} ${name}`;
 }
 
 /** Converts a library recipe into the Meal shape the planner and grocery list already use. */

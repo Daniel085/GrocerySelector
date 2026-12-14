@@ -1,148 +1,136 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/*
+ * Mid-Century Modern design tokens. Components use these (text-ink, bg-cta,
+ * font-slab, ...) instead of literal hex values. Contrast, WCAG 2.2 AA:
+ *   ink on cream 8.9:1 · ink on sage 5.4:1 · ink on mustard 6.0:1
+ *   white on cta 5.5:1 · white on action 5.7:1 · muted on cream 7.9:1
+ *   warn on cream 5.5:1 · action-ink on sage 4.7:1
+ * teal and coral are for borders and decoration only, never behind or as text.
+ */
+@theme {
+  --color-ink: #264653;
+  --color-cream: #F4F1DE;
+  --color-sage: #A7C4BC;
+  --color-mustard: #E9C46A;
+  --color-teal: #2A9D8F;
+  --color-coral: #E76F51;
+  --color-cta: #B5452B;
+  --color-cta-hover: #A8432A;
+  --color-cta-shadow: #7A3A24;
+  --color-action: #1E7268;
+  --color-action-hover: #185E56;
+  --color-action-ink: #16544D;
+  --color-warn: #7A5C0E;
+  --color-muted: #4F4842;
+  --color-danger: #A8432A;
+  --color-danger-tint: #F9DED6;
+
+  --font-display: "Jost", "Futura", "Avenir", system-ui, sans-serif;
+  --font-slab: "Zilla Slab", "Rockwell", Georgia, serif;
+  --font-accent: "Bebas Neue", "Impact", "Arial Narrow", sans-serif;
+  --font-body: system-ui, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+
+  --animate-shimmer: shimmer 2s infinite;
+  --animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
 
 @layer base {
-  /* Mid-Century Modern typography */
   body {
-    font-family: system-ui, "Segoe UI", "Helvetica Neue", "Tahoma", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    font-family: var(--font-body), "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
     font-size: 16px;
-    background: linear-gradient(135deg, #F4F1DE 0%, #A7C4BC 50%, #F4F1DE 100%);
+    color: var(--color-ink);
+    background: linear-gradient(135deg, var(--color-cream) 0%, var(--color-sage) 50%, var(--color-cream) 100%);
+    background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    /* Bebas Neue has one weight: never fake a bold. */
+    font-synthesis: none;
   }
 
-  /* Better emoji rendering for Safari, Chrome, and Edge */
+  /* One visible focus ring for every control, on every background. */
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
   .emoji {
-    font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif;
     font-style: normal;
     font-weight: normal;
     line-height: 1;
     font-variant-emoji: emoji;
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
   }
-}
-
-/* Retro animations - wrapped in prefers-reduced-motion for accessibility */
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes shimmer {
-    0% {
-      transform: translateX(-100%);
-    }
-    100% {
-      transform: translateX(100%);
-    }
-  }
-
-  @keyframes pulse-warm {
-    0%, 100% {
-      box-shadow: 0 0 0 0 rgba(231, 111, 81, 0.5);
-    }
-    50% {
-      box-shadow: 0 0 0 5px rgba(231, 111, 81, 0);
-    }
-  }
-}
-
-/* Mid-Century atomic pattern background */
-.retro-checkered {
-  background-image:
-    radial-gradient(circle at 20% 80%, rgba(42, 157, 143, 0.08) 0%, transparent 50%),
-    radial-gradient(circle at 80% 20%, rgba(233, 196, 106, 0.08) 0%, transparent 50%),
-    radial-gradient(circle at 40% 40%, rgba(231, 111, 81, 0.05) 0%, transparent 50%);
-  background-size: 80px 80px, 100px 100px, 60px 60px;
-  background-position: 0 0, 40px 40px, 20px 20px;
 }
 
 /* Mid-Century geometric dots */
 .retro-dots {
   background-image:
-    radial-gradient(circle, rgba(42, 157, 143, 0.12) 2px, transparent 2px),
-    radial-gradient(circle, rgba(233, 196, 106, 0.1) 1.5px, transparent 1.5px);
+    radial-gradient(circle, rgb(42 157 143 / 0.12) 2px, transparent 2px),
+    radial-gradient(circle, rgb(233 196 106 / 0.1) 1.5px, transparent 1.5px);
   background-size: 30px 30px, 20px 20px;
   background-position: 0 0, 15px 15px;
 }
 
-/* Mid-Century sunburst stripes */
-.retro-stripes {
-  background-image: repeating-linear-gradient(
-    45deg,
-    transparent,
-    transparent 15px,
-    rgba(42, 157, 143, 0.06) 15px,
-    rgba(42, 157, 143, 0.06) 30px
-  ),
-  repeating-linear-gradient(
-    -45deg,
-    transparent,
-    transparent 15px,
-    rgba(233, 196, 106, 0.04) 15px,
-    rgba(233, 196, 106, 0.04) 30px
-  );
+/* Mid-Century atomic pattern */
+.retro-checkered {
+  background-image:
+    radial-gradient(circle at 20% 80%, rgb(42 157 143 / 0.08) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgb(233 196 106 / 0.08) 0%, transparent 50%);
 }
 
-/* Mid-Century Modern 3D button effect */
+/* Mid-Century 3D button. The shadow colour follows the button: cta by default, action with .retro-button-action. */
 .retro-button {
+  --press-shadow: var(--color-cta-shadow);
   position: relative;
-  transition: all 0.2s ease;
-  box-shadow: 0 6px 0 #DB6B4B, 0 8px 15px rgba(38, 70, 83, 0.2);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  box-shadow: 0 6px 0 var(--press-shadow), 0 8px 15px rgb(38 70 83 / 0.2);
 }
 
-.retro-button:hover {
+.retro-button-action {
+  --press-shadow: var(--color-action-ink);
+}
+
+.retro-button:not(:disabled):hover {
   transform: translateY(2px);
-  box-shadow: 0 4px 0 #DB6B4B, 0 6px 12px rgba(38, 70, 83, 0.2);
+  box-shadow: 0 4px 0 var(--press-shadow), 0 6px 12px rgb(38 70 83 / 0.2);
 }
 
-.retro-button:active {
+.retro-button:not(:disabled):active {
   transform: translateY(4px);
-  box-shadow: 0 2px 0 #DB6B4B, 0 4px 8px rgba(38, 70, 83, 0.15);
+  box-shadow: 0 2px 0 var(--press-shadow), 0 4px 8px rgb(38 70 83 / 0.15);
 }
 
-/* Mid-Century Modern card with offset shadow */
+/* Mid-Century card with offset shadow. Cards are not clickable, so they don't move on hover. */
 .retro-card {
-  background: #F4F1DE;
+  background: var(--color-cream);
   border-radius: 20px;
-  box-shadow:
-    8px 8px 0 rgba(42, 157, 143, 0.2),
-    0 10px 30px rgba(38, 70, 83, 0.15);
-  border: 3px solid #2A9D8F;
-  transition: all 0.3s ease;
+  box-shadow: 8px 8px 0 rgb(42 157 143 / 0.2), 0 10px 30px rgb(38 70 83 / 0.15);
+  border: 3px solid var(--color-teal);
 }
 
-.retro-card:hover {
-  transform: translateY(-5px);
-  box-shadow:
-    12px 12px 0 rgba(42, 157, 143, 0.3),
-    0 15px 40px rgba(38, 70, 83, 0.25);
-}
-
-/* Disable transforms and transitions for users who prefer reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  .retro-card:hover {
-    transform: none;
-  }
-
-  .retro-button:hover,
-  .retro-button:active {
-    transform: none;
-  }
-}
-
-/* Mid-Century text shadow */
 .retro-text-shadow {
-  text-shadow:
-    3px 3px 0 rgba(42, 157, 143, 0.25),
-    6px 6px 10px rgba(38, 70, 83, 0.1);
+  text-shadow: 3px 3px 0 rgb(42 157 143 / 0.25);
 }
 
-/* Food-themed decorative elements */
+/* Decorative fork in a card corner, behind the content. */
 .food-accent::before {
-  content: "🍴";
+  content: "🍴" / "";
   position: absolute;
-  opacity: 0.1;
+  z-index: 0;
+  opacity: 0.08;
   font-size: 8rem;
   top: -2rem;
   right: -2rem;
@@ -150,13 +138,21 @@
   pointer-events: none;
 }
 
-/* Animation classes - only active when reduced motion is not preferred */
-@media (prefers-reduced-motion: no-preference) {
-  .animate-shimmer {
-    animation: shimmer 2s infinite;
+@media (max-width: 480px) {
+  .food-accent::before {
+    font-size: 5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retro-button:not(:disabled):hover,
+  .retro-button:not(:disabled):active {
+    transform: none;
   }
 
-  .animate-pulse-warm {
-    animation: pulse-warm 3s ease-in-out infinite;
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

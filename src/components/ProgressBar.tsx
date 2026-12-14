@@ -1,44 +1,36 @@
 interface ProgressBarProps {
-  progress: string;
+  /** What is happening, shown above the bar and used as its accessible name. */
+  label: string;
+  /** Progress from 0 to 1, or null when it can't be measured (shows a moving bar). */
+  value: number | null;
   className?: string;
 }
 
-export function ProgressBar({ progress, className = '' }: ProgressBarProps) {
-  // Try to extract percentage from progress text
-  // Formats: "50%", "downloading 50%", "50.5%", etc.
-  const percentMatch = progress.match(/(\d+(?:\.\d+)?)\s*%/);
-  const percentage = percentMatch ? parseFloat(percentMatch[1]) : 0;
-
-  // Try to extract loading information
-  const isDownloading = /download|loading|fetching/i.test(progress);
-  const isComplete = /complete|loaded|ready|success/i.test(progress);
+export function ProgressBar({ label, value, className = '' }: ProgressBarProps) {
+  const percent = value === null ? null : Math.round(Math.min(Math.max(value, 0), 1) * 100);
 
   return (
     <div className={`space-y-2 ${className}`}>
-      <div className="flex justify-between items-center text-sm">
-        <span className="text-gray-700 font-mono truncate">{progress}</span>
-        {percentage > 0 && (
-          <span className="text-indigo-600 font-semibold ml-2">{percentage.toFixed(0)}%</span>
-        )}
+      <div className="flex justify-between items-start gap-3 text-sm text-ink">
+        <span className="break-words min-w-0">{label}</span>
+        {percent !== null && <span className="font-bold whitespace-nowrap">{percent}%</span>}
       </div>
-      <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
-        <div
-          className={`h-full rounded-full transition-all duration-300 ${
-            isComplete
-              ? 'bg-green-500'
-              : isDownloading
-              ? 'bg-indigo-600'
-              : 'bg-blue-500'
-          }`}
-          style={{
-            width: `${Math.min(Math.max(percentage, 0), 100)}%`,
-            transition: 'width 0.3s ease-in-out',
-          }}
-        >
-          {percentage > 0 && (
-            <div className="h-full bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer" />
-          )}
-        </div>
+      <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent ?? undefined}
+        className="relative w-full h-3 rounded-full bg-cream border-2 border-ink overflow-hidden"
+      >
+        {percent === null ? (
+          <div className="absolute inset-y-0 w-2/5 rounded-full bg-ink motion-safe:animate-indeterminate" />
+        ) : (
+          <div
+            className={`h-full rounded-full transition-[width] duration-300 ${percent >= 100 ? 'bg-action' : 'bg-ink'}`}
+            style={{ width: `${percent}%` }}
+          />
+        )}
       </div>
     </div>
   );

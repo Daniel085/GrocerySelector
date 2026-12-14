@@ -26,5 +26,5 @@ dist-ssr
 # Private recipe scans and extracted data (never publish)
 recipes-private/
 
-# Private Claude Code agent team definitions (never publish)
-.claude/agents/
+# Private Claude Code agent definitions and local settings (never publish)
+.claude/

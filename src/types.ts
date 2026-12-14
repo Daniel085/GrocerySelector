@@ -4,11 +4,23 @@ export interface Meal {
   ingredients: string[];
   instructions: string;
   imageUrl?: string; // Generated recipe image
+  /** True for a cookbook recipe nobody has cooked yet. */
+  untested?: boolean;
+  /** Note recorded when a cookbook recipe was cooked. */
+  testNote?: string;
+}
+
+export interface MealPrep {
+  name: string;
+  yields: string;
+  ingredients: string[];
 }
 
 export interface MealPlan {
   theme: string;
   meals: Meal[];
+  /** Mixes to make once before the week starts (recipe-library plans only). */
+  prep?: MealPrep[];
 }
 
 export interface GroceryItem {

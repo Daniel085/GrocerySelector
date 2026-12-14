@@ -54,7 +54,8 @@ How the request fits its fields:
 
 | Date | What happened |
 | --- | --- |
-| 2026-12-13 | Read the terms of use. Decided to write our own recipes and link to theirs. Drafted the request above. Not sent yet. |
+| 2026-12-13 | Read the terms of use. Decided to write our own recipes and link to theirs. Drafted the request above. |
+| 2026-12-13 | Request sent through the Media Request form. Waiting for a reply. |
 
 Add a row when the request is sent and when any reply comes. If they say yes,
 note exactly what they allowed, and keep the reply somewhere private. Their

@@ -14,7 +14,36 @@ export const PLAN_DAYS = 5;
 export function parseMealPlan(text: string, theme: string): MealPlan | null {
   const meals = parseJsonMeals(text) ?? parseTextMeals(stripMarkdown(text));
   const complete = completePlan(meals);
-  return complete ? { theme, meals: complete } : null;
+  if (!complete) return null;
+  const warnings = qualityWarnings(complete);
+  if (warnings.length > 0) console.warn('[MealParser] Quality warnings:\n  ' + warnings.join('\n  '));
+  return { theme, meals: complete };
+}
+
+/** Dish types that make two meals in one week feel like a repeat ("Chicken Tacos" and "Beef Tacos"). */
+const DISH_TYPES = ['tacos', 'pasta', 'curry', 'stir fry', 'soup', 'salad', 'pizza', 'rice bowl'];
+
+/**
+ * Quality problems that don't make a plan unusable, so they are logged rather
+ * than rejected: repeated or too-similar meals, thin ingredient lists, and
+ * one-line instructions. (From the Recipe QA strategy, RECIPE_QA_STRATEGY.md.)
+ */
+function qualityWarnings(meals: Meal[]): string[] {
+  const warnings: string[] = [];
+  const names = meals.map(m => m.name.toLowerCase().trim());
+
+  names.forEach((name, i) => {
+    if (names.indexOf(name) !== i) warnings.push(`Duplicate meal: "${meals[i].name}"`);
+    for (let j = i + 1; j < names.length; j++) {
+      const dish = DISH_TYPES.find(d => name.includes(d) && names[j].includes(d));
+      if (dish) warnings.push(`Meals too similar: "${meals[i].name}" and "${meals[j].name}"`);
+    }
+  });
+  for (const meal of meals) {
+    if (meal.ingredients.length < 3) warnings.push(`Day ${meal.day} has only ${meal.ingredients.length} ingredients`);
+    if (meal.instructions.trim().length < 20) warnings.push(`Day ${meal.day} has very short instructions`);
+  }
+  return warnings;
 }
 
 function isMeal(value: unknown): value is Meal {

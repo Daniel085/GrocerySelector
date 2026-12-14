@@ -3,7 +3,6 @@ export interface Meal {
   name: string;
   ingredients: string[];
   instructions: string;
-  imageUrl?: string; // Generated recipe image
   /** True for a cookbook recipe nobody has cooked yet. */
   untested?: boolean;
   /** Note recorded when a cookbook recipe was cooked. */

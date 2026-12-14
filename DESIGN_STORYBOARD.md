@@ -2,38 +2,57 @@
 
 ## Design System
 
-> **Current design system (Dec 2026):** Mid-Century Modern, from DESIGN_PROPOSALS.md. The tokens live in the
-> `@theme` block in `src/index.css`; use them (`text-ink`, `bg-cta`, `font-slab`, ...) rather than hex values.
-> The screen mockups below predate the redesign and show the original flow; the palette and type here are current.
+> **Current design system (Dec 2026): "Fresh market".** Chosen by the design review from four options
+> (fresh market, editorial cookbook, bold blocks, iOS glass): a calm white-and-green base, bold colour tiles
+> only for picking a store or cuisine, and an iOS-like layout without the glass. Tokens live in the `@theme`
+> block in `src/index.css`; use them (`text-ink`, `bg-paper`, `bg-mexican`, ...) rather than hex values.
+> The screen mockups below predate the redesign and show the original flow.
 
-### Color Palette
+### Layout
+- Compact header, then a large slab title per screen
+- One main action per screen, in a bar pinned to the bottom (thumb reach, safe-area aware)
+- Plan screen: a Dinners / Groceries switch. Dinners is one short row per day; a row opens the dinner in a sheet
+  with Ingredients and Steps
+- Groceries: a checklist in store order (Produce, Meat and fish, Fridge, Bakery, Pantry) with round tick boxes,
+  saved on the device
+- The optional AI lives in a sheet opened from the header, not a panel on the page
+- Sheets are `<dialog>` elements: they keep focus inside, close on Escape, and hand focus back
+
+### Colour
 | Token | Hex | Use |
 |---|---|---|
-| ink | #264653 | All body text and headings; focus ring |
-| cream | #F4F1DE | Card and page surfaces |
-| sage | #A7C4BC | Page gradient, info panels |
-| mustard | #E9C46A | Selected cuisine, chips, warnings (as a fill, never as text) |
-| teal | #2A9D8F | Borders and decoration only |
-| coral | #E76F51 | Borders and decoration only |
-| cta | #B5452B | Primary buttons (white text, 5.5:1) |
-| action | #1E7268 | Secondary main buttons (white text, 5.7:1) |
-| warn | #7A5C0E | Warning text on cream |
-| muted | #4F4842 | Secondary text (7.9:1 on cream) |
-| danger / danger-tint | #A8432A / #F9DED6 | Error panels: ink text on the tint, danger border |
+| ink | #173404 | Text, primary button (white on it 13.7:1), focus ring |
+| paper | #FAF7F0 | Page |
+| surface | #FFFFFF | Cards, lists, sheets |
+| muted | #4D5A44 | Secondary text (7.3:1 on white) |
+| line | #E6E1D6 | Hairlines only |
+| control | #8A9580 | Tick-box borders, on white only (3.1:1) |
+| tint | #E7F0DC | Selected store, info notes |
+| warn / warn-tint | #8A5300 / #FDF1DC | Untested-recipe notes |
+| danger / danger-tint | #B3261E / #FCE8E6 | Errors |
 
-Every text and background pair meets WCAG 2.2 AA (4.5:1). Teal, coral and mustard fail as text colours, so they are
-only used for borders, fills and decoration.
+Cuisine colours fill the picker tiles and mark each dinner with a left bar; each has a deep shade for text on white.
+
+| Cuisine | Fill | Text on fill | Deep shade |
+|---|---|---|---|
+| Italian | #D63B27 | white (4.65:1: keep it bold) | #A12A1A |
+| Mexican | #F2A93B | #16130F | #8A5300 |
+| Asian | #0E7C70 | white | #0B6359 |
+| Mediterranean | #2E6BD0 | white | #1F55AD |
+| American | #7A4FD0 | white | #6038B0 |
+| Indian | #F07A1F | #16130F | #A44A00 |
+
+A selected tile gets a 3px ink outline and a check badge, never colour alone. Store tiles stay white: no store's brand colours.
 
 ### Typography
-- **Display** (page and section titles): Jost 600/700, bundled with @fontsource
-- **Slab** (card headings, meal names): Zilla Slab 600/700
-- **Accent** (buttons): Bebas Neue 400, never bolded
-- **Body**: the system font stack
-- Fonts are bundled with the app, not loaded from a font CDN
+- **Slab** (titles, meal names, section headings): Zilla Slab 700, bundled with @fontsource
+- **Body**: the system font. Sizes: title 34px, headline 28, subhead 22, body 17, meta 15, caption 13 (the minimum)
+- Sentence case everywhere; nothing in all caps
 
-### Motion
-- Buttons press down on hover and click; cards don't move
-- Everything stops under `prefers-reduced-motion: reduce`
+### Shape and motion
+- Radius 16px for cards and sheets, 12px for tiles and buttons, round for chips and tick boxes
+- Cards have a 1px hairline and no shadow; only the bottom bar and sheets cast one
+- Sheets slide up; tiles lift slightly on hover. Everything stops under `prefers-reduced-motion`
 
 ---
 

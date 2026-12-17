@@ -302,7 +302,10 @@ export function generateGroceryList(mealPlan: MealPlan): GroceryItem[] {
  * store's search box: "3 1/2 lb ground beef", "salt". No headers or symbols.
  */
 export function exportGroceryListAsText(items: GroceryItem[]): string {
-  return items
-    .map(item => (/^\d/.test(item.quantity) ? `${item.quantity} ${item.name}` : item.name))
-    .join('\n');
+  return groceryLines(items).join('\n');
+}
+
+/** One line per item, as in the plain-text list: "3 1/2 lb ground beef", "salt". */
+export function groceryLines(items: GroceryItem[]): string[] {
+  return items.map(item => (/^\d/.test(item.quantity) ? `${item.quantity} ${item.name}` : item.name));
 }

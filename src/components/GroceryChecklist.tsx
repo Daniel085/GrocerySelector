@@ -4,6 +4,9 @@ import type { GroceryItem } from '../types';
 import type { CopyState } from '../hooks/useCopyList';
 import type { TickList } from '../hooks/useMealPlan';
 import { groupBySection } from '../utils/storeSections';
+import { groceryLines } from '../utils/mealParser';
+import { hasAppleShortcuts } from '../utils/reminders';
+import { SendToReminders } from './SendToReminders';
 import { Notice, Segmented } from './ui';
 import { buttonClass } from './buttonClass';
 
@@ -142,6 +145,10 @@ export function GroceryChecklist(props: GroceryChecklistProps) {
               <div className="h-full rounded-full bg-ink transition-[width] duration-300" style={{ width: `${(inCart / toBuy.length) * 100}%` }} />
             </div>
           </div>
+
+          {hasAppleShortcuts() && (
+            <SendToReminders lines={groceryLines(toBuy.filter(item => !checked.includes(item.name)))} />
+          )}
 
           {groupBySection(toBuy).map(({ section, items: sectionItems }) => (
             <Group key={section} title={section}>

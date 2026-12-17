@@ -99,6 +99,8 @@ src/
 
 Everything runs in your browser. Your plans are saved only in this browser's local storage, and nothing you plan is sent anywhere. The only network requests are the app itself and, if you load it, the AI model.
 
+On an iPhone, iPad or Mac, the in-store list has an **Add to Reminders** button. It hands the items still to buy to a shortcut you make in Apple's Shortcuts app, on the same device. From there it's up to the shortcut: the suggested one adds each item to a Reminders list, which syncs through iCloud if you use it.
+
 ## License
 
 MIT

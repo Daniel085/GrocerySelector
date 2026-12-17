@@ -49,7 +49,7 @@ export function AISheet({ open, onClose, device, webGPU, isReady, isLoading, pro
       <div className="space-y-4">
         <p>
           The cookbook plans Mexican and Asian weeks straight away. For other cuisines, or new dishes, an AI model can write a week of
-          dinners right here on your device. Nothing you plan leaves it.
+          dinners right here on your device. Writing them sends nothing anywhere.
         </p>
 
         {isReady && model && (

@@ -292,7 +292,7 @@ function App() {
         {debugEnabled && <DebugConsole logs={debug.logs} onClear={debug.clear} />}
 
         <footer className="mt-10 text-center text-caption text-muted">
-          Everything runs in your browser. Your plans stay on this device.
+          Everything runs in your browser. Your plans stay on this device unless you send your list to Reminders.
         </footer>
       </main>
 

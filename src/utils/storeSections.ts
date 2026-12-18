@@ -1,10 +1,12 @@
 import { STORE_SECTIONS } from '../types';
 import type { GroceryItem, StoreSection } from '../types';
 
-// Checked in order: the first list with a matching word wins, so "flour
+// Checked in order: the first list with a matching word wins, so "frozen
+// spinach" is Frozen, "flour
 // tortillas" is Bakery and "red pepper flakes" is Pantry before "pepper" can
 // make it Produce.
 const RULES: [StoreSection, RegExp][] = [
+  ['Frozen', /\bfrozen\b/i],
   ['Bakery', /\b(bread|tortillas?|buns?|pita|naan|baguette|rolls?|ciabatta)\b/i],
   ['Pantry', /\b(dried|ground (cumin|coriander|ginger|cinnamon)|flakes|powder|paprika|seasoning|spice|broth|stock|canned|sauce|paste|vinegar|oil|flour|sugar|honey|salt|black pepper|peppercorns|rice|pasta|penne|spaghetti|linguine|noodles|beans|lentils|chickpeas|oats|salsa|pesto)\b/i],
   ['Meat and fish', /\b(chicken|beef|pork|turkey|lamb|sausage|bacon|chorizo|shrimp|prawns|salmon|cod|tilapia|fish|steak|ham|prosciutto)\b/i],

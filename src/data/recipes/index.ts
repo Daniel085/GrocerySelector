@@ -2,6 +2,7 @@ import { DEFAULT_SETTINGS, QUICK_MINUTES, STORE_SECTIONS } from '../../types';
 import type { AvoidId, CuisineTheme, GroceryItem, MealPlan, PlanSettings, StoreId } from '../../types';
 import { ASIAN_RECIPES, STIR_FRY_SAUCE } from './asian';
 import { COSTCO_ITEMS, COSTCO_RECIPES } from './costco';
+import { TRADER_JOES_ITEMS, TRADER_JOES_RECIPES } from './traderJoes';
 import { MEXICAN_RECIPES, TACO_SPICE_MIX } from './mexican';
 import { formatIngredient, tidyQuantity, toMeal } from './types';
 import { formatQuantity } from '../../utils/mealParser';
@@ -24,6 +25,7 @@ const RECIPE_LIBRARY: Partial<Record<CuisineTheme, Library>> = {
 
 const STORE_LIBRARY: Record<StoreId, Library> = {
   costco: { recipes: COSTCO_RECIPES, mixes: [], items: COSTCO_ITEMS },
+  traderJoes: { recipes: TRADER_JOES_RECIPES, mixes: [], items: TRADER_JOES_ITEMS },
 };
 
 /** The recipes and mixes of every chosen cuisine that has a cookbook. */

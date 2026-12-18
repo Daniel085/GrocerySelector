@@ -82,11 +82,14 @@ export const DINNER_RANGE = { min: 2, max: 7 };
 export const PEOPLE_RANGE = { min: 1, max: 8 };
 export const DEFAULT_SETTINGS: PlanSettings = { dinners: 5, people: 4, quickNights: 0, avoid: [] };
 
-export const STORES = [{ id: 'costco', name: 'Costco' }] as const;
+export const STORES = [
+  { id: 'costco', name: 'Costco' },
+  { id: 'traderJoes', name: "Trader Joe's" },
+] as const;
 export type StoreId = typeof STORES[number]['id'];
 
 /** Store sections, in the order the shopping list shows them. */
-export const STORE_SECTIONS = ['Produce', 'Meat and fish', 'Fridge', 'Bakery', 'Pantry'] as const;
+export const STORE_SECTIONS = ['Produce', 'Meat and fish', 'Fridge', 'Bakery', 'Pantry', 'Frozen'] as const;
 export type StoreSection = typeof STORE_SECTIONS[number];
 
 export const CUISINE_THEMES = [

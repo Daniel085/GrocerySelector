@@ -273,6 +273,15 @@ function App() {
                   <p className="mb-8 text-meta text-muted">
                     {fits < settings.dinners && `Only ${fits} recipes fit what you're leaving out, so you'll get ${fits} dinners. `}
                     Dinners from one short list. First you tick off what's already at home, then you get a checklist in store order.
+                    {shopAt === 'traderJoes' && (
+                      <>
+                        {' '}These are our own recipes. For more ideas, see{' '}
+                        <a href="https://www.traderjoes.com/home/recipes" target="_blank" rel="noopener noreferrer" className="underline font-semibold text-ink">
+                          Trader Joe's recipes
+                        </a>
+                        .
+                      </>
+                    )}
                   </p>
                 )}
               </>
@@ -283,7 +292,7 @@ function App() {
         {debugEnabled && <DebugConsole logs={debug.logs} onClear={debug.clear} />}
 
         <footer className="mt-10 text-center text-caption text-muted">
-          Everything runs in your browser. Your plans stay on this device.
+          Everything runs in your browser. Your plans stay on this device unless you send your list to Reminders.
         </footer>
       </main>
 

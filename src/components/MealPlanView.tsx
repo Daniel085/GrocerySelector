@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import type { GroceryItem, Meal, MealPlan, MealStatus } from '../types';
+import type { GroceryItem, Meal, MealPlan, MealStatus, StoreSection } from '../types';
 import { AVOIDABLES, CUISINE_THEMES } from '../types';
 import { skippedDinnerAdvice } from '../utils/food';
 import { sectionFor } from '../utils/storeSections';
 import { cuisineStyle } from './cuisineStyle';
 import { Segmented, Sheet } from './ui';
 import { buttonClass } from './buttonClass';
+
+const NOT_FRESH: StoreSection[] = ['Pantry', 'Frozen'];
 
 interface MealPlanViewProps {
   plan: MealPlan;
@@ -29,9 +31,9 @@ export function MealPlanView({ plan, groceryList, statuses, onStatus }: MealPlan
   const [openDay, setOpenDay] = useState<number | null>(null);
   const meals = plan.meals;
   const openIndex = meals.findIndex(meal => meal.day === openDay);
-  // Fresh things bought once and used on more than one night: the point of the plan. Pantry staples are shared by nearly everything, so they don't count.
+  // Fresh things bought once and used on more than one night: the point of the plan. Pantry staples are shared by nearly everything, and frozen things keep, so they don't count.
   const sharedWith = (day: number) =>
-    groceryList.filter(item => item.usedInDays.includes(day) && item.usedInDays.length > 1 && (item.section ?? sectionFor(item)) !== 'Pantry').length;
+    groceryList.filter(item => item.usedInDays.includes(day) && item.usedInDays.length > 1 && !NOT_FRESH.includes(item.section ?? sectionFor(item))).length;
 
   return (
     <>

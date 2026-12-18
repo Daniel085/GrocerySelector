@@ -14,7 +14,7 @@ Plan the week's dinners so they share ingredients, and get one grocery list for 
 - **A list in two steps**: tick what's already at home so it comes off the list, then shop from a checklist in store-section order
 - **A week that bends**: dinners aren't pinned to days; mark one cooked or skipped, and a skipped dinner says what to freeze or use up today
 - **When you get home**: how to split and freeze the big packs
-- **One-trip Costco plans**: dinners from one short list, with swaps for items that may be missing
+- **One-trip store plans** for Costco and Trader Joe's: dinners from one short list, with swaps for items that may be missing. The recipes are our own; see [docs/trader-joes-outreach.md](docs/trader-joes-outreach.md) for why
 - **Cookbook plans, no download**: 16 recipes (8 Mexican, 8 Asian) chosen to share ingredients across the week, with make-once mixes
 - **Optional in-browser AI**: WebLLM writes the week's dinners for any of six cuisines; no backend, no API keys
 - **One grocery list**: amounts are added up across the week ("2 + 1 + 2 cups rice" becomes 5 cups)
@@ -23,7 +23,7 @@ Plan the week's dinners so they share ingredients, and get one grocery list for 
 
 ## How It Works
 
-1. **Say where you're shopping**: Costco for a one-trip plan, or any supermarket to choose a cuisine (Italian, Mexican, Asian, Mediterranean, American or Indian)
+1. **Say where you're shopping**: Costco or Trader Joe's for a one-trip plan, or any supermarket to choose a cuisine (Italian, Mexican, Asian, Mediterranean, American or Indian)
 2. **Plan the week**:
    - Mexican or Asian: "Plan 5 dinners" works straight away
    - Any cuisine: load the AI once, then "Write 5 new dinners"
@@ -98,6 +98,8 @@ src/
 ## Privacy
 
 Everything runs in your browser. Your plans are saved only in this browser's local storage, and nothing you plan is sent anywhere. The only network requests are the app itself and, if you load it, the AI model.
+
+On an iPhone, iPad or Mac, the in-store list has an **Add to Reminders** button. It hands the items still to buy to a shortcut you make in Apple's Shortcuts app, on the same device. From there it's up to the shortcut: the suggested one adds each item to a Reminders list, which syncs through iCloud if you use it.
 
 ## License
 

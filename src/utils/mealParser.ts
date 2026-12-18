@@ -4,6 +4,67 @@ import type { MealPlan, Meal, GroceryItem } from '../types';
 export const PLAN_DAYS = 5;
 
 /**
+ * Quality checks on a complete plan (duplicates, near-duplicates, thin recipes).
+ * Returns a list of problems; an empty list means the plan passed.
+ */
+function validateMealPlan(plan: MealPlan): string[] {
+  const errors: string[] = [];
+
+  // Rule 1: Must have exactly 5 meals
+  if (plan.meals.length !== PLAN_DAYS) {
+    errors.push(`Expected ${PLAN_DAYS} meals, got ${plan.meals.length}`);
+  }
+
+  // Rule 2: Check for duplicate meal names (case-insensitive)
+  const names = plan.meals.map(m => m.name.toLowerCase().trim());
+  const duplicates = names.filter((name, index) => names.indexOf(name) !== index);
+  if (duplicates.length > 0) {
+    const uniqueDupes = [...new Set(duplicates)];
+    errors.push(`Duplicate meals found: ${uniqueDupes.join(', ')}`);
+  }
+
+  // Rule 3: Check for similar meal names (e.g., "Chicken Tacos" vs "Beef Tacos")
+  for (let i = 0; i < plan.meals.length; i++) {
+    for (let j = i + 1; j < plan.meals.length; j++) {
+      const name1 = plan.meals[i].name.toLowerCase();
+      const name2 = plan.meals[j].name.toLowerCase();
+
+      // Check if meals share the same main dish type
+      const dishTypes = ['tacos', 'pasta', 'curry', 'stir fry', 'soup', 'salad', 'pizza', 'rice bowl'];
+      for (const dish of dishTypes) {
+        if (name1.includes(dish) && name2.includes(dish)) {
+          errors.push(`Meals too similar: "${plan.meals[i].name}" and "${plan.meals[j].name}"`);
+          break;
+        }
+      }
+    }
+  }
+
+  // Rule 4: Each meal must have minimum ingredients
+  plan.meals.forEach(meal => {
+    if (meal.ingredients.length < 3) {
+      errors.push(`Day ${meal.day} "${meal.name}" has only ${meal.ingredients.length} ingredients (minimum 3)`);
+    }
+  });
+
+  // Rule 5: Each meal must have instructions
+  plan.meals.forEach(meal => {
+    if (!meal.instructions || meal.instructions.trim().length < 20) {
+      errors.push(`Day ${meal.day} "${meal.name}" has insufficient cooking instructions`);
+    }
+  });
+
+  // Rule 6: Check for empty meal names
+  plan.meals.forEach(meal => {
+    if (!meal.name || meal.name.trim().length === 0) {
+      errors.push(`Day ${meal.day} has an empty meal name`);
+    }
+  });
+
+  return errors;
+}
+
+/**
  * Turns the model's response into a meal plan.
  *
  * Returns null unless the response holds a complete plan: one meal for each
@@ -14,7 +75,17 @@ export const PLAN_DAYS = 5;
 export function parseMealPlan(text: string, theme: string): MealPlan | null {
   const meals = parseJsonMeals(text) ?? parseTextMeals(stripMarkdown(text));
   const complete = completePlan(meals);
-  return complete ? { theme, meals: complete } : null;
+  if (!complete) return null;
+
+  const plan = { theme, meals: complete };
+  const problems = validateMealPlan(plan);
+  if (problems.length > 0) {
+    console.warn(`[MealParser] ${problems.length} quality issue(s):`);
+    problems.forEach((problem, i) => console.warn(`  ${i + 1}. ${problem}`));
+  } else {
+    console.log('[MealParser] ✓ Meal plan validation passed');
+  }
+  return plan;
 }
 
 function isMeal(value: unknown): value is Meal {

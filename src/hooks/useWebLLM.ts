@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import * as webllm from '@mlc-ai/web-llm';
+import { detectDeviceCapabilities } from '../utils/deviceDetection';
 
 interface WebLLMState {
   engine: webllm.MLCEngine | null;
@@ -7,15 +8,22 @@ interface WebLLMState {
   error: string | null;
   progress: string;
   hasWebGPU: boolean;
+  deviceTier: 'desktop' | 'tier1' | 'unsupported';
+  deviceName: string;
 }
 
 export function useWebLLM() {
+  // Detect device capabilities once
+  const deviceCapabilities = detectDeviceCapabilities();
+
   const [state, setState] = useState<WebLLMState>({
     engine: null,
     isLoading: false,
     error: null,
     progress: '',
     hasWebGPU: false,
+    deviceTier: deviceCapabilities.tier,
+    deviceName: deviceCapabilities.deviceName,
   });
 
   useEffect(() => {
@@ -44,34 +52,63 @@ export function useWebLLM() {
   const initialize = useCallback(async () => {
     if (state.engine) return;
 
+    // Don't allow initialization on unsupported devices
+    if (deviceCapabilities.tier === 'unsupported') {
+      setState(prev => ({
+        ...prev,
+        error: deviceCapabilities.errorMessage || 'Device not supported',
+      }));
+      return;
+    }
+
     setState(prev => ({ ...prev, isLoading: true, error: null }));
 
     try {
+      // Select model based on device tier
+      const modelId = deviceCapabilities.recommendedModel;
+      console.log(`[WebLLM] Device detected:`, {
+        tier: deviceCapabilities.tier,
+        deviceName: deviceCapabilities.deviceName,
+        modelId,
+        hasWebGPU: state.hasWebGPU,
+        userAgent: navigator.userAgent,
+        screenSize: `${window.screen.width}x${window.screen.height}`,
+        pixelRatio: window.devicePixelRatio
+      });
+
       const engine = await webllm.CreateMLCEngine(
-        // Use Phi-3-mini for good balance of quality and speed
-        // Falls back to CPU/WASM if WebGPU unavailable
-        'Phi-3-mini-4k-instruct-q4f16_1-MLC',
+        modelId,
         {
           initProgressCallback: (progress) => {
+            console.log(`[WebLLM] Init progress:`, progress);
             setState(prev => ({ ...prev, progress: progress.text }));
           },
         }
       );
 
+      console.log(`[WebLLM] Model loaded successfully!`);
       setState(prev => ({
         ...prev,
         engine,
         isLoading: false,
-        progress: 'Model loaded successfully!',
+        progress: `Model loaded successfully! (${deviceCapabilities.deviceName})`,
       }));
     } catch (error) {
+      console.error(`[WebLLM] Model initialization failed:`, error);
+      const errorMessage = error instanceof Error ? error.message : 'Failed to load model';
+      console.error(`[WebLLM] Error details:`, {
+        message: errorMessage,
+        stack: error instanceof Error ? error.stack : undefined,
+        deviceTier: deviceCapabilities.tier,
+        modelId: deviceCapabilities.recommendedModel
+      });
       setState(prev => ({
         ...prev,
         isLoading: false,
-        error: error instanceof Error ? error.message : 'Failed to load model',
+        error: `${errorMessage} (Device: ${deviceCapabilities.deviceName})`,
       }));
     }
-  }, [state.engine]);
+  }, [state.engine, deviceCapabilities]);
 
   const generate = useCallback(
     async (prompt: string): Promise<string> => {
